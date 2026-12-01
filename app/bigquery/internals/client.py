@@ -8,8 +8,10 @@ from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 from http import HTTPStatus
 from typing import Any, Final, Protocol, TypeAlias
+from urllib.parse import quote
 
-from google.api_core.exceptions import GoogleAPICallError
+import requests
+from google.api_core.exceptions import GoogleAPICallError, from_http_response
 from google.cloud import bigquery
 from google.cloud.bigquery import DatasetReference, QueryJobConfig, SchemaField
 from google.oauth2.credentials import Credentials
@@ -74,6 +76,60 @@ class GoogleBigQueryQueryExecutor:
                 rows=query_rows(iterator, limit=request.row_limit),
                 total_rows=int(iterator.total_rows or 0),
             )
+
+
+BIGQUERY_API_BASE_URL: Final = "https://bigquery.googleapis.com/bigquery/v2"
+
+# gestaltd cancels a provider operation after 30s. BigQuery holds getQueryResults
+# open for up to timeoutMs, so a longer wait would be cut off as an error. A capped
+# wait gets jobComplete=false back before the deadline, and callers already poll again.
+MAX_QUERY_RESULTS_WAIT_MS: Final = 25_000
+QUERY_RESULTS_HTTP_TIMEOUT_SECONDS: Final = 28
+
+
+@dataclass(frozen=True, slots=True)
+class QueryResultsRequest:
+    access_token: str
+    project_id: str
+    job_id: str
+    location: str | None = None
+    max_results: int | None = None
+    page_token: str | None = None
+    start_index: str | None = None
+    timeout_ms: int | None = None
+
+    @property
+    def url(self) -> str:
+        project = quote(self.project_id, safe="")
+        job = quote(self.job_id, safe="")
+        return f"{BIGQUERY_API_BASE_URL}/projects/{project}/queries/{job}"
+
+    @property
+    def params(self) -> dict[str, str | int]:
+        params: dict[str, str | int] = {}
+        if self.location:
+            params["location"] = self.location
+        if self.max_results is not None:
+            params["maxResults"] = self.max_results
+        if self.page_token:
+            params["pageToken"] = self.page_token
+        if self.start_index:
+            params["startIndex"] = self.start_index
+        if self.timeout_ms is not None:
+            params["timeoutMs"] = min(self.timeout_ms, MAX_QUERY_RESULTS_WAIT_MS)
+        return params
+
+
+def fetch_query_results(request: QueryResultsRequest) -> dict[str, Any]:
+    response = requests.get(
+        request.url,
+        params=request.params,
+        headers={"Authorization": f"Bearer {request.access_token}"},
+        timeout=QUERY_RESULTS_HTTP_TIMEOUT_SECONDS,
+    )
+    if not response.ok:
+        raise from_http_response(response)
+    return response.json()
 
 
 DEFAULT_QUERY_EXECUTOR: Final[QueryExecutor] = GoogleBigQueryQueryExecutor()

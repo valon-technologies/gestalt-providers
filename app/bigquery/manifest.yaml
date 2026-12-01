@@ -134,34 +134,6 @@ spec:
         - name: labels
           type: object
           in: body
-      - name: get_query_results
-        description: Poll or page through BigQuery query job results
-        method: GET
-        path: /projects/{project_id}/queries/{job_id}
-        parameters:
-        - name: project_id
-          type: string
-          in: path
-          required: true
-        - name: job_id
-          type: string
-          in: path
-          required: true
-        - name: location
-          type: string
-          in: query
-        - name: maxResults
-          type: int
-          in: query
-        - name: pageToken
-          type: string
-          in: query
-        - name: startIndex
-          type: string
-          in: query
-        - name: timeoutMs
-          type: int
-          in: query
   connections:
     default:
       auth:
