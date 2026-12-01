@@ -29,3 +29,36 @@ operations:
     type: boolean
     description: Use legacy SQL syntax
     default: false
+- id: get_query_results
+  method: GET
+  description: Poll or page through BigQuery query job results
+  parameters:
+  - name: project_id
+    type: string
+    description: GCP project ID
+    required: true
+  - name: job_id
+    type: string
+    description: BigQuery job ID
+    required: true
+  - name: location
+    type: string
+    description: Job location, for example US
+    default: null
+  - name: maxResults
+    type: integer
+    description: Maximum number of rows to return
+    default: null
+  - name: pageToken
+    type: string
+    description: Page token from a previous response
+    default: null
+  - name: startIndex
+    type: string
+    description: Zero-based index of the first row to return
+    default: null
+  - name: timeoutMs
+    type: integer
+    description: Maximum time to wait for the job, in milliseconds. Capped at 25000;
+      poll again while jobComplete is false.
+    default: null

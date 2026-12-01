@@ -1,16 +1,20 @@
 from __future__ import annotations
 
 from http import HTTPStatus
-from typing import TypeAlias
+from typing import Any, TypeAlias
 
 import gestalt
+import requests
 from google.api_core.exceptions import GoogleAPICallError
 from google.cloud.bigquery import SchemaField
 
 from internals.client import (
+    MAX_QUERY_RESULTS_WAIT_MS,
     JSONValue,
     QueryRequest,
+    QueryResultsRequest,
     execute_query,
+    fetch_query_results,
     google_api_message,
     google_api_status,
 )
@@ -83,6 +87,85 @@ def query(input: QueryInput, req: gestalt.Request) -> QueryResult:
         return gestalt.Response(
             status=google_api_status(err),
             body={"error": google_api_message(err)},
+        )
+    except ValueError as err:
+        return gestalt.Response(
+            status=HTTPStatus.BAD_REQUEST,
+            body={"error": str(err)},
+        )
+
+
+class QueryResultsInput(gestalt.Model):
+    project_id: str = gestalt.field(description="GCP project ID")
+    job_id: str = gestalt.field(description="BigQuery job ID")
+    location: str | None = gestalt.field(
+        description="Job location, for example US",
+        default=None,
+        required=False,
+    )
+    maxResults: int | None = gestalt.field(
+        description="Maximum number of rows to return",
+        default=None,
+        required=False,
+    )
+    pageToken: str | None = gestalt.field(
+        description="Page token from a previous response",
+        default=None,
+        required=False,
+    )
+    startIndex: str | None = gestalt.field(
+        description="Zero-based index of the first row to return",
+        default=None,
+        required=False,
+    )
+    timeoutMs: int | None = gestalt.field(
+        description=(
+            "Maximum time to wait for the job, in milliseconds. Capped at "
+            f"{MAX_QUERY_RESULTS_WAIT_MS}; poll again while jobComplete is false."
+        ),
+        default=None,
+        required=False,
+    )
+
+
+QueryResultsResult: TypeAlias = dict[str, Any] | ErrorResponse
+
+
+@gestalt.operation(
+    id="get_query_results",
+    method="GET",
+    description="Poll or page through BigQuery query job results",
+)
+def get_query_results(
+    input: QueryResultsInput, req: gestalt.Request
+) -> QueryResultsResult:
+    try:
+        return fetch_query_results(
+            QueryResultsRequest(
+                access_token=req.token,
+                project_id=_require_trimmed_text(input.project_id, "project_id"),
+                job_id=_require_trimmed_text(input.job_id, "job_id"),
+                location=_optional_trimmed_text(input.location),
+                max_results=input.maxResults,
+                page_token=_optional_trimmed_text(input.pageToken),
+                start_index=_optional_trimmed_text(input.startIndex),
+                timeout_ms=input.timeoutMs,
+            )
+        )
+    except GoogleAPICallError as err:
+        return gestalt.Response(
+            status=google_api_status(err),
+            body={"error": google_api_message(err)},
+        )
+    except requests.Timeout:
+        return gestalt.Response(
+            status=HTTPStatus.GATEWAY_TIMEOUT,
+            body={"error": "BigQuery did not respond in time"},
+        )
+    except requests.RequestException:
+        return gestalt.Response(
+            status=HTTPStatus.BAD_GATEWAY,
+            body={"error": "Could not reach BigQuery"},
         )
     except ValueError as err:
         return gestalt.Response(

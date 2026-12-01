@@ -1,10 +1,13 @@
 import datetime as dt
+import json
 import unittest
+from collections.abc import Mapping
 from http import HTTPStatus
-from typing import cast
+from typing import Any, cast
 from unittest import mock
 
 import gestalt
+import requests
 from google.api_core.exceptions import BadRequest, GoogleAPICallError
 from google.cloud.bigquery import DatasetReference, SchemaField
 
@@ -245,6 +248,165 @@ class QueryProviderTests(unittest.TestCase):
             )
 
         self.assertIsNone(query_job_config.call_args.kwargs["default_dataset"])
+
+
+class QueryResultsProviderTests(unittest.TestCase):
+    def call(
+        self,
+        response: requests.Response | Exception,
+        job_id: str = "job_123",
+        location: str | None = None,
+        maxResults: int | None = None,
+        pageToken: str | None = None,
+        startIndex: str | None = None,
+        timeoutMs: int | None = None,
+    ) -> tuple[object, mock.Mock]:
+        with mock.patch.object(client_module.requests, "get") as get:
+            if isinstance(response, Exception):
+                get.side_effect = response
+            else:
+                get.return_value = response
+            result = provider_module.get_query_results(
+                provider_module.QueryResultsInput(
+                    project_id="serviceone",
+                    job_id=job_id,
+                    location=location,
+                    maxResults=maxResults,
+                    pageToken=pageToken,
+                    startIndex=startIndex,
+                    timeoutMs=timeoutMs,
+                ),
+                gestalt.Request(token="token"),
+            )
+        return result, get
+
+    def test_returns_the_job_results_unchanged(self) -> None:
+        body = {"jobComplete": True, "totalRows": "2", "rows": [{"f": [{"v": "1"}]}]}
+
+        result, get = self.call(json_response(HTTPStatus.OK, body))
+
+        self.assertEqual(result, body)
+        url = get.call_args.args[0]
+        self.assertEqual(
+            url,
+            "https://bigquery.googleapis.com/bigquery/v2/projects/serviceone/queries/job_123",
+        )
+        self.assertEqual(
+            get.call_args.kwargs["headers"], {"Authorization": "Bearer token"}
+        )
+
+    def test_caps_a_wait_longer_than_gestaltd_allows(self) -> None:
+        _, get = self.call(
+            json_response(HTTPStatus.OK, {"jobComplete": False}), timeoutMs=60000
+        )
+
+        self.assertEqual(
+            get.call_args.kwargs["params"],
+            {"timeoutMs": client_module.MAX_QUERY_RESULTS_WAIT_MS},
+        )
+        self.assertLess(client_module.MAX_QUERY_RESULTS_WAIT_MS, 30_000)
+
+    def test_passes_through_a_wait_within_the_cap(self) -> None:
+        _, get = self.call(
+            json_response(HTTPStatus.OK, {"jobComplete": False}), timeoutMs=10000
+        )
+
+        self.assertEqual(get.call_args.kwargs["params"], {"timeoutMs": 10000})
+
+    def test_sends_only_the_options_the_caller_set(self) -> None:
+        _, get = self.call(
+            json_response(HTTPStatus.OK, {"jobComplete": True}),
+            location=" US ",
+            maxResults=50,
+            pageToken="next",
+            startIndex="100",
+        )
+
+        self.assertEqual(
+            get.call_args.kwargs["params"],
+            {
+                "location": "US",
+                "maxResults": 50,
+                "pageToken": "next",
+                "startIndex": "100",
+            },
+        )
+
+    def test_encodes_ids_that_are_not_url_safe(self) -> None:
+        _, get = self.call(json_response(HTTPStatus.OK, {}), job_id="a/b c")
+
+        self.assertTrue(get.call_args.args[0].endswith("/queries/a%2Fb%20c"))
+
+    def test_rejects_a_missing_job_id(self) -> None:
+        result, get = self.call(json_response(HTTPStatus.OK, {}), job_id=" ")
+
+        self.assertEqual(
+            result,
+            gestalt.Response(
+                status=HTTPStatus.BAD_REQUEST, body={"error": "job_id is required"}
+            ),
+        )
+        get.assert_not_called()
+
+    def test_returns_the_google_error_with_its_status(self) -> None:
+        result, _ = self.call(
+            json_response(
+                HTTPStatus.NOT_FOUND,
+                {
+                    "error": {
+                        "code": 404,
+                        "message": "Not found: Job serviceone:job_123",
+                    }
+                },
+            )
+        )
+
+        self.assertEqual(
+            result,
+            gestalt.Response(
+                status=HTTPStatus.NOT_FOUND,
+                body={
+                    "error": "GET https://bigquery.googleapis.com/bigquery/v2/projects/serviceone/queries/job_123: Not found: Job serviceone:job_123"
+                },
+            ),
+        )
+
+    def test_reports_a_google_timeout_as_gateway_timeout(self) -> None:
+        result, _ = self.call(requests.Timeout())
+
+        self.assertEqual(
+            result,
+            gestalt.Response(
+                status=HTTPStatus.GATEWAY_TIMEOUT,
+                body={"error": "BigQuery did not respond in time"},
+            ),
+        )
+
+    def test_reports_an_unreachable_google_as_bad_gateway(self) -> None:
+        result, _ = self.call(requests.ConnectionError())
+
+        self.assertEqual(
+            result,
+            gestalt.Response(
+                status=HTTPStatus.BAD_GATEWAY,
+                body={"error": "Could not reach BigQuery"},
+            ),
+        )
+
+
+def json_response(status: HTTPStatus, body: Mapping[str, Any]) -> requests.Response:
+    return mock.Mock(
+        spec=requests.Response,
+        status_code=status.value,
+        ok=status < HTTPStatus.BAD_REQUEST,
+        text=json.dumps(body),
+        request=requests.Request(
+            "GET",
+            "https://bigquery.googleapis.com/bigquery/v2/projects/serviceone/queries/job_123",
+        ).prepare(),
+        headers={"Content-Type": "application/json"},
+        json=mock.Mock(return_value=dict(body)),
+    )
 
 
 class FakeIterator:
