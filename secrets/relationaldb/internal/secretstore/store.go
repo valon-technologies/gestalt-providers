@@ -114,6 +114,25 @@ func (s *Store) Get(ctx context.Context, name string) (string, error) {
 	return string(response.Plaintext), nil
 }
 
+// Put stores ciphertext that the caller already encrypted with KMS, bound to
+// name as additional authenticated data. The store never sees plaintext.
+func (s *Store) Put(ctx context.Context, name string, ciphertext []byte) error {
+	name, err := validateName(name)
+	if err != nil {
+		return err
+	}
+	if len(ciphertext) == 0 {
+		return fmt.Errorf("ciphertext is required")
+	}
+	_, err = s.db.ExecContext(ctx,
+		"INSERT INTO "+s.table+" (name, ciphertext) VALUES (?, ?) ON DUPLICATE KEY UPDATE ciphertext = VALUES(ciphertext)",
+		name, ciphertext)
+	if err != nil {
+		return fmt.Errorf("write secret %q: %w", name, err)
+	}
+	return nil
+}
+
 func validateName(name string) (string, error) {
 	name = strings.TrimSpace(name)
 	if name == "" {
