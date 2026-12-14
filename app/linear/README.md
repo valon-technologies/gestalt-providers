@@ -71,6 +71,13 @@ relations per side for each issue. Set `first` to the number of IDs and keep
 batches to about 35 IDs. Pass a relation `id` from either operation to
 `issueRelationDelete` to remove it.
 
+`issueHistory` returns one issue's workflow state, project, creator, and labels
+with their label groups, plus its change history: each entry's actor, workflow
+state transition, whether the description changed, and added or removed label
+IDs. History is newest first; page through it with `historyFirst` (up to 250)
+and the `historyAfter` cursor. Use it to see who moved an issue to a state and
+what changed afterward.
+
 - GraphQL and hosted MCP surfaces both default to the Linear OAuth connection with `read` and `write` scopes. The `ApiKey` connection instead sends a personal API key directly in the `Authorization` header, for subjects that prefer a manually issued credential over the OAuth flow.
 
 ## Usage Examples

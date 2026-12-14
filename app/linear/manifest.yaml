@@ -946,6 +946,26 @@ spec:
               }
             }
           }
+    issueHistory:
+      graphql:
+        operationName: IssueHistory
+        document: |
+          query IssueHistory(
+            $id: String!
+            $historyFirst: Int
+            $historyAfter: String
+          ) {
+            issue(id: $id) {
+              id
+              identifier
+              url
+              state { id name type }
+              project { id name }
+              creator { id email }
+              labels { nodes { id name parent { id name } } }
+              history(first: $historyFirst, after: $historyAfter) { nodes { id createdAt actor { id email } fromState { id name } toState { id name } updatedDescription addedLabelIds removedLabelIds } pageInfo { hasNextPage endCursor } }
+            }
+          }
     issueRelationDelete:
       graphql:
         operationName: IssueRelationDelete
