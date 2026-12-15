@@ -1,18 +1,38 @@
 source: github.com/valon-technologies/gestalt-providers/app/outlook
 version: 0.0.1-alpha.1
 displayName: Microsoft Outlook
-description: Search, read, draft, send, and reply to Outlook mail through Microsoft's official Work IQ Mail MCP server.
+description: Outlook mail, calendar, contacts, and files through Microsoft Graph, or Outlook mail through Microsoft's official Work IQ Mail MCP server.
 iconFile: assets/icon.svg
 kind: app
 spec:
   configSchemaPath: schemas/config.schema.yaml
   surfaces:
+    openapi:
+      connection: default
+      document: openapi.yaml
     mcp:
       connection: MCP
       url: https://agent365.svc.cloud.microsoft/agents/servers/mcp_MailTools
   connections:
+    default:
+      displayName: Microsoft Graph
+      mode: subject
+      auth:
+        type: oauth2
+        authorizationUrl: https://login.microsoftonline.com/organizations/oauth2/v2.0/authorize
+        tokenUrl: https://login.microsoftonline.com/organizations/oauth2/v2.0/token
+        acceptHeader: application/json
+        scopes:
+        - offline_access
+        - User.Read
+        - Mail.ReadWrite
+        - Mail.Send
+        - Calendars.ReadWrite
+        - Contacts.ReadWrite
+        - Files.ReadWrite.All
+        - Sites.Read.All
     MCP:
-      displayName: MCP
+      displayName: Agent 365 Mail MCP
       mode: subject
       auth:
         type: oauth2

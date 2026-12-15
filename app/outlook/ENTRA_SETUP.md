@@ -12,9 +12,9 @@ not the Microsoft 365 admin center.
 
 - A work or school Microsoft Entra tenant. Personal Outlook.com accounts are not
   supported.
-- The tenant is enabled for Agent 365 / Frontier, Microsoft's preview program
+- For the MCP connection only: the tenant is enabled for Agent 365 / Frontier, Microsoft's preview program
   for the Work IQ Mail MCP server. A tenant administrator controls enrollment.
-- Each connecting user has a Microsoft 365 Copilot license.
+- For the MCP connection only: each connecting user has a Microsoft 365 Copilot license.
 - A role that can create app registrations (for example Application Developer),
   and, for step 4, a role that can grant admin consent (for example Cloud
   Application Administrator or Global Administrator).
@@ -34,7 +34,24 @@ calls to the mail endpoint are rejected. Confirm both before debugging Gestalt.
 5. Select **Register** and copy the **Application (client) ID**. This is the
    `clientId` app config value.
 
-## 2. Add the API permission
+## 2. Add the API permissions
+
+Add the permissions for each connection you will offer. A tenant can approve
+one set without the other.
+
+### Microsoft Graph connection (`default`)
+
+1. Open **API permissions > Add a permission > Microsoft Graph > Delegated
+   permissions**.
+2. Select `User.Read`, `Mail.ReadWrite`, `Mail.Send`, `Calendars.ReadWrite`,
+   `Contacts.ReadWrite`, `Files.ReadWrite.All`, and `Sites.Read.All`.
+   (`offline_access` is added automatically at sign-in.)
+3. Select **Add permissions**.
+
+This connection needs no Agent 365 enrollment or Copilot license. Some tenants
+require admin consent for `Files.ReadWrite.All` and `Sites.Read.All`.
+
+### Agent 365 Mail MCP connection (`MCP`)
 
 1. Open **API permissions > Add a permission**.
 2. Choose **APIs my organization uses** and search for **Agent 365 Tools**.
@@ -44,7 +61,7 @@ calls to the mail endpoint are rejected. Confirm both before debugging Gestalt.
 If Agent 365 Tools does not appear in the list, the tenant is probably not yet
 enrolled in Agent 365 / Frontier. Ask the tenant administrator to confirm.
 
-The app requests these scopes at sign-in (from `manifest.yaml`):
+The MCP connection requests these scopes at sign-in (from `manifest.yaml`):
 
 - `offline_access`
 - `https://agent365.svc.cloud.microsoft/agents/servers/mcp_MailTools/.default`
@@ -73,7 +90,7 @@ before users in that tenant can connect. Until then, sign-in is blocked with an
   https://login.microsoftonline.com/<tenant-id>/adminconsent?client_id=<client-id>
   ```
 
-Every tool acts only on the connected user's own mailbox.
+Every operation acts only on the connected user's own account.
 
 ## Redirect URIs
 
