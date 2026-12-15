@@ -1208,7 +1208,7 @@
           "title": "GTreasury (Ripple Treasury)"
         }
       ],
-      "iconUrl": null,
+      "iconUrl": "https://raw.githubusercontent.com/valon-technologies/gestalt-providers/main/app/gtreasury/assets/icon.svg",
       "kind": "app",
       "latestInstallableVersion": null,
       "manifestUrl": "https://github.com/valon-technologies/gestalt-providers/blob/main/app/gtreasury/manifest.yaml",

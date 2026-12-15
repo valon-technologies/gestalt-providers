@@ -32,22 +32,24 @@ paths:
         content:
           application/json:
             schema:
-              allOf:
-                - $ref: '#/components/schemas/DatePage'
-                - type: object
-                  required: [DateType, ShowStatus, IncludePaymentDetail]
-                  properties:
-                    DateType: { type: string, enum: [P, V, T] }
-                    RecordKey: { type: integer, minimum: 1 }
-                    IncludePaymentDetail: { type: boolean }
-                    IncludeHistory: { type: boolean }
-                    ShowStatus:
-                      type: array
-                      items:
-                        type: object
-                        required: [Status]
-                        properties:
-                          Status: { type: integer }
+              type: object
+              required: [StartDate, EndDate, Page, PageSize, DateType, ShowStatus, IncludePaymentDetail]
+              properties:
+                StartDate: { type: string, format: date }
+                EndDate: { type: string, format: date }
+                Page: { type: integer, minimum: 1 }
+                PageSize: { type: integer, minimum: 1 }
+                DateType: { type: string, enum: [P, V, T] }
+                RecordKey: { type: integer, minimum: 1 }
+                IncludePaymentDetail: { type: boolean }
+                IncludeHistory: { type: boolean }
+                ShowStatus:
+                  type: array
+                  items:
+                    type: object
+                    required: [Status]
+                    properties:
+                      Status: { type: integer }
       responses:
         '200':
           description: Matching funds transfers
@@ -103,14 +105,16 @@ paths:
         content:
           application/json:
             schema:
-              allOf:
-                - $ref: '#/components/schemas/DatePage'
-                - type: object
-                  required: [AccountId, BalanceType, DateType]
-                  properties:
-                    AccountId: { type: string, minLength: 1 }
-                    BalanceType: { type: string, enum: [Actual, Estimated] }
-                    DateType: { type: string, enum: [P, V, T] }
+              type: object
+              required: [StartDate, EndDate, Page, PageSize, AccountId, BalanceType, DateType]
+              properties:
+                StartDate: { type: string, format: date }
+                EndDate: { type: string, format: date }
+                Page: { type: integer, minimum: 1 }
+                PageSize: { type: integer, minimum: 1 }
+                AccountId: { type: string, minLength: 1 }
+                BalanceType: { type: string, enum: [Actual, Estimated] }
+                DateType: { type: string, enum: [P, V, T] }
       responses:
         '200':
           $ref: '#/components/responses/Records'
@@ -119,15 +123,6 @@ components:
     operator: { type: apiKey, in: header, name: GT-oper-id }
     accessKey: { type: apiKey, in: header, name: GT-access-key }
     session: { type: apiKey, in: header, name: GT-token }
-  schemas:
-    DatePage:
-      type: object
-      required: [StartDate, EndDate, Page, PageSize]
-      properties:
-        StartDate: { type: string, format: date }
-        EndDate: { type: string, format: date }
-        Page: { type: integer, minimum: 1 }
-        PageSize: { type: integer, minimum: 1 }
   responses:
     Records:
       description: Matching records

@@ -1,154 +1,80 @@
+name: gtreasury
 operations:
-  - id: getPayment
+  - description: Read one GTreasury funds transfer with payment details by record key.
+    id: getPayment
     method: GET
-    description: Read one GTreasury funds transfer with payment details by record key.
     parameters:
-      - name: paymentId
-        type: integer
-        description: Positive GTreasury RecordKey.
+      - description: Positive GTreasury RecordKey.
+        name: paymentId
         required: true
-    inputSchema:
-      type: object
-      properties:
-        paymentId:
-          type: integer
-          description: Positive GTreasury RecordKey.
-      required:
-        - paymentId
+        type: integer
     readOnly: true
-  - id: getPaymentStatus
+  - description: Read only the current payment status by GTreasury record key.
+    id: getPaymentStatus
     method: GET
-    description: Read only the current payment status by GTreasury record key.
     parameters:
-      - name: paymentId
-        type: integer
-        description: Positive GTreasury RecordKey.
+      - description: Positive GTreasury RecordKey.
+        name: paymentId
         required: true
-    inputSchema:
-      type: object
-      properties:
-        paymentId:
-          type: integer
-          description: Positive GTreasury RecordKey.
-      required:
-        - paymentId
+        type: integer
     readOnly: true
-  - id: getPaymentHistory
+  - description: Read GTreasury history stamps for one payment by record key.
+    id: getPaymentHistory
     method: GET
-    description: Read GTreasury history stamps for one payment by record key.
     parameters:
-      - name: paymentId
-        type: integer
-        description: Positive GTreasury RecordKey.
+      - description: Positive GTreasury RecordKey.
+        name: paymentId
         required: true
-    inputSchema:
-      type: object
-      properties:
-        paymentId:
-          type: integer
-          description: Positive GTreasury RecordKey.
-      required:
-        - paymentId
+        type: integer
     readOnly: true
-  - id: searchPayments
+  - description: List one page of GTreasury payments by process date across known statuses.
+    id: searchPayments
     method: GET
-    description: List one page of GTreasury payments by process date across known statuses.
     parameters:
-      - name: startDate
-        type: string
-        description: First date, YYYY-MM-DD.
+      - description: First date, YYYY-MM-DD.
+        name: startDate
         required: true
-      - name: endDate
         type: string
-        description: Last date, YYYY-MM-DD.
+      - description: Last date, YYYY-MM-DD.
+        name: endDate
         required: true
-      - name: page
+        type: string
+      - description: Page number, starting at 1.
+        name: page
         type: integer
-        description: Page number, starting at 1.
-      - name: pageSize
+      - description: Rows per page, 1 to 500. Default 100.
+        name: pageSize
         type: integer
-        description: Rows per page, 1 to 500. Default 100.
-    inputSchema:
-      type: object
-      properties:
-        startDate:
-          type: string
-          description: First date, YYYY-MM-DD.
-        endDate:
-          type: string
-          description: Last date, YYYY-MM-DD.
-        page:
-          type: integer
-          description: Page number, starting at 1.
-        pageSize:
-          type: integer
-          description: Rows per page, 1 to 500. Default 100.
-      required:
-        - startDate
-        - endDate
     readOnly: true
-  - id: getAccount
+  - description: Read GTreasury account information by account ID.
+    id: getAccount
     method: GET
-    description: Read GTreasury account information by account ID.
     parameters:
-      - name: accountId
-        type: string
-        description: GTreasury account ID.
+      - description: GTreasury account ID.
+        name: accountId
         required: true
-    inputSchema:
-      type: object
-      properties:
-        accountId:
-          type: string
-          description: GTreasury account ID.
-      required:
-        - accountId
+        type: string
     readOnly: true
-  - id: getAccountBalance
+  - description: List one page of actual GTreasury balance records by account and value date.
+    id: getAccountBalance
     method: GET
-    description: List one page of actual GTreasury balance records by account and
-      value date.
     parameters:
-      - name: accountId
-        type: string
-        description: GTreasury account ID.
+      - description: GTreasury account ID.
+        name: accountId
         required: true
-      - name: startDate
         type: string
-        description: First date, YYYY-MM-DD.
+      - description: First date, YYYY-MM-DD.
+        name: startDate
         required: true
-      - name: endDate
         type: string
-        description: Last date, YYYY-MM-DD.
+      - description: Last date, YYYY-MM-DD.
+        name: endDate
         required: true
-      - name: page
+        type: string
+      - description: Page number, starting at 1.
+        name: page
         type: integer
-        description: Page number, starting at 1.
-      - name: pageSize
+      - description: Rows per page, 1 to 500. Default 100.
+        name: pageSize
         type: integer
-        description: Rows per page, 1 to 500. Default 100.
-    inputSchema:
-      type: object
-      properties:
-        accountId:
-          type: string
-          description: GTreasury account ID.
-        startDate:
-          type: string
-          description: First date, YYYY-MM-DD.
-        endDate:
-          type: string
-          description: Last date, YYYY-MM-DD.
-        page:
-          type: integer
-          description: Page number, starting at 1.
-        pageSize:
-          type: integer
-          description: Rows per page, 1 to 500. Default 100.
-      required:
-        - accountId
-        - startDate
-        - endDate
     readOnly: true
-displayName: GTreasury (Ripple Treasury)
-description: Read GTreasury payments, account details, and balances.

@@ -3,12 +3,13 @@ source: github.com/valon-technologies/gestalt-providers/app/gtreasury
 version: 0.0.1-alpha.1
 displayName: GTreasury (Ripple Treasury)
 description: Read GTreasury payments, account details, and balances.
+iconFile: assets/icon.svg
 install:
-  - [bun, install, --frozen-lockfile]
+  - [go, mod, download]
 build:
-  - [bun, run, gestalt, build]
+  - [go, build, -trimpath, -o, .gestaltd/bin/gtreasury, .]
 run:
-  - [bun, run, gestalt, run, ., './provider.ts#provider']
+  - [go, run, .]
 spec:
   connections:
     default:
