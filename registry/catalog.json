@@ -1631,7 +1631,7 @@
         "entryKind": "app",
         "section": "app"
       },
-      "description": "Search, read, draft, send, and reply to Outlook mail through Microsoft's official Work IQ Mail MCP server.",
+      "description": "Outlook mail, calendar, contacts, and files through Microsoft Graph, or Outlook mail through Microsoft's official Work IQ Mail MCP server.",
       "displayName": "Microsoft Outlook",
       "docs": [
         {

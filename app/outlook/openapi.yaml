@@ -1,0 +1,1379 @@
+openapi: 3.0.3
+info:
+  title: Microsoft Outlook via Microsoft Graph
+  version: v1.0
+  description: >-
+    Curated Microsoft Graph operations for Outlook mail, calendar, contacts, and
+    OneDrive/SharePoint files in the signed-in user's own account.
+servers:
+  - url: https://graph.microsoft.com/v1.0
+security:
+  - bearerAuth: []
+paths:
+  /me:
+    get:
+      operationId: get_me
+      summary: Get my profile
+      description: Retrieve the signed-in user profile.
+      tags: [Profile]
+      externalDocs:
+        description: Official docs
+        url: https://learn.microsoft.com/graph/api/user-get?view=graph-rest-1.0
+      parameters:
+        - $ref: '#/components/parameters/Select'
+      responses:
+        '200':
+          $ref: '#/components/responses/Object'
+        default:
+          $ref: '#/components/responses/Error'
+
+  /me/messages:
+    get:
+      operationId: list_messages
+      summary: List messages
+      description: List messages in the signed-in user mailbox. Use `$search` or `$filter` to narrow results.
+      tags: [Mail]
+      externalDocs:
+        description: Official docs
+        url: https://learn.microsoft.com/graph/api/user-list-messages?view=graph-rest-1.0
+      parameters:
+        - $ref: '#/components/parameters/Top'
+        - $ref: '#/components/parameters/Skip'
+        - $ref: '#/components/parameters/Search'
+        - $ref: '#/components/parameters/Filter'
+        - $ref: '#/components/parameters/Count'
+        - $ref: '#/components/parameters/OrderBy'
+        - $ref: '#/components/parameters/Select'
+        - $ref: '#/components/parameters/Expand'
+      responses:
+        '200':
+          $ref: '#/components/responses/ObjectArray'
+        default:
+          $ref: '#/components/responses/Error'
+    post:
+      operationId: create_draft
+      summary: Create draft message
+      description: Create a draft message in the Drafts folder.
+      tags: [Mail]
+      externalDocs:
+        description: Official docs
+        url: https://learn.microsoft.com/graph/api/user-post-messages?view=graph-rest-1.0
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MessageWriteRequest'
+      responses:
+        '200':
+          $ref: '#/components/responses/Object'
+        '201':
+          $ref: '#/components/responses/Object'
+        default:
+          $ref: '#/components/responses/Error'
+
+  /me/messages/{message-id}:
+    get:
+      operationId: get_message
+      summary: Get message
+      description: Retrieve a message. Use `$select=body,subject,from` to choose fields.
+      tags: [Mail]
+      externalDocs:
+        description: Official docs
+        url: https://learn.microsoft.com/graph/api/message-get?view=graph-rest-1.0
+      parameters:
+        - $ref: '#/components/parameters/MessageId'
+        - $ref: '#/components/parameters/Select'
+        - $ref: '#/components/parameters/Expand'
+      responses:
+        '200':
+          $ref: '#/components/responses/Object'
+        default:
+          $ref: '#/components/responses/Error'
+    patch:
+      operationId: update_message
+      summary: Update message
+      description: Update a message, for example mark it read or edit a draft.
+      tags: [Mail]
+      externalDocs:
+        description: Official docs
+        url: https://learn.microsoft.com/graph/api/message-update?view=graph-rest-1.0
+      parameters:
+        - $ref: '#/components/parameters/MessageId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MessageWriteRequest'
+      responses:
+        '200':
+          $ref: '#/components/responses/Object'
+        default:
+          $ref: '#/components/responses/Error'
+    delete:
+      operationId: delete_message
+      summary: Delete message
+      description: Delete a message.
+      tags: [Mail]
+      externalDocs:
+        description: Official docs
+        url: https://learn.microsoft.com/graph/api/message-delete?view=graph-rest-1.0
+      parameters:
+        - $ref: '#/components/parameters/MessageId'
+      responses:
+        '204':
+          $ref: '#/components/responses/NoContent'
+        default:
+          $ref: '#/components/responses/Error'
+
+  /me/messages/{message-id}/send:
+    post:
+      operationId: send_draft
+      summary: Send draft message
+      description: Send an existing draft message.
+      tags: [Mail]
+      externalDocs:
+        description: Official docs
+        url: https://learn.microsoft.com/graph/api/message-send?view=graph-rest-1.0
+      parameters:
+        - $ref: '#/components/parameters/MessageId'
+      responses:
+        '204':
+          $ref: '#/components/responses/NoContent'
+        default:
+          $ref: '#/components/responses/Error'
+
+  /me/messages/{message-id}/reply:
+    post:
+      operationId: reply_to_message
+      summary: Reply to message
+      description: Reply to the sender of a message.
+      tags: [Mail]
+      externalDocs:
+        description: Official docs
+        url: https://learn.microsoft.com/graph/api/message-reply?view=graph-rest-1.0
+      parameters:
+        - $ref: '#/components/parameters/MessageId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReplyRequest'
+      responses:
+        '204':
+          $ref: '#/components/responses/NoContent'
+        default:
+          $ref: '#/components/responses/Error'
+
+  /me/messages/{message-id}/replyAll:
+    post:
+      operationId: reply_all_to_message
+      summary: Reply all to message
+      description: Reply to all recipients of a message.
+      tags: [Mail]
+      externalDocs:
+        description: Official docs
+        url: https://learn.microsoft.com/graph/api/message-replyall?view=graph-rest-1.0
+      parameters:
+        - $ref: '#/components/parameters/MessageId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReplyRequest'
+      responses:
+        '204':
+          $ref: '#/components/responses/NoContent'
+        default:
+          $ref: '#/components/responses/Error'
+
+  /me/messages/{message-id}/forward:
+    post:
+      operationId: forward_message
+      summary: Forward message
+      description: Forward a message to new recipients.
+      tags: [Mail]
+      externalDocs:
+        description: Official docs
+        url: https://learn.microsoft.com/graph/api/message-forward?view=graph-rest-1.0
+      parameters:
+        - $ref: '#/components/parameters/MessageId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ForwardRequest'
+      responses:
+        '204':
+          $ref: '#/components/responses/NoContent'
+        default:
+          $ref: '#/components/responses/Error'
+
+  /me/messages/{message-id}/move:
+    post:
+      operationId: move_message
+      summary: Move message
+      description: Move a message to another folder.
+      tags: [Mail]
+      externalDocs:
+        description: Official docs
+        url: https://learn.microsoft.com/graph/api/message-move?view=graph-rest-1.0
+      parameters:
+        - $ref: '#/components/parameters/MessageId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MoveRequest'
+      responses:
+        '200':
+          $ref: '#/components/responses/Object'
+        '201':
+          $ref: '#/components/responses/Object'
+        default:
+          $ref: '#/components/responses/Error'
+
+  /me/messages/{message-id}/attachments:
+    get:
+      operationId: list_message_attachments
+      summary: List message attachments
+      description: List attachments on a message.
+      tags: [Attachments]
+      externalDocs:
+        description: Official docs
+        url: https://learn.microsoft.com/graph/api/message-list-attachments?view=graph-rest-1.0
+      parameters:
+        - $ref: '#/components/parameters/MessageId'
+        - $ref: '#/components/parameters/Top'
+        - $ref: '#/components/parameters/Select'
+      responses:
+        '200':
+          $ref: '#/components/responses/ObjectArray'
+        default:
+          $ref: '#/components/responses/Error'
+    post:
+      operationId: add_message_attachment
+      summary: Add message attachment
+      description: Add a file attachment to a draft message. Content is base64 in `contentBytes`.
+      tags: [Attachments]
+      externalDocs:
+        description: Official docs
+        url: https://learn.microsoft.com/graph/api/message-post-attachments?view=graph-rest-1.0
+      parameters:
+        - $ref: '#/components/parameters/MessageId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AttachmentWriteRequest'
+      responses:
+        '200':
+          $ref: '#/components/responses/Object'
+        '201':
+          $ref: '#/components/responses/Object'
+        default:
+          $ref: '#/components/responses/Error'
+
+  /me/messages/{message-id}/attachments/{attachment-id}:
+    get:
+      operationId: get_message_attachment
+      summary: Get message attachment
+      description: Retrieve an attachment. File attachments return base64 `contentBytes`.
+      tags: [Attachments]
+      externalDocs:
+        description: Official docs
+        url: https://learn.microsoft.com/graph/api/attachment-get?view=graph-rest-1.0
+      parameters:
+        - $ref: '#/components/parameters/MessageId'
+        - $ref: '#/components/parameters/AttachmentId'
+      responses:
+        '200':
+          $ref: '#/components/responses/Object'
+        default:
+          $ref: '#/components/responses/Error'
+
+  /me/sendMail:
+    post:
+      operationId: send_mail
+      summary: Send mail
+      description: Send a message without creating a draft first.
+      tags: [Mail]
+      externalDocs:
+        description: Official docs
+        url: https://learn.microsoft.com/graph/api/user-sendmail?view=graph-rest-1.0
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SendMailRequest'
+      responses:
+        '204':
+          $ref: '#/components/responses/NoContent'
+        default:
+          $ref: '#/components/responses/Error'
+
+  /me/mailFolders:
+    get:
+      operationId: list_mail_folders
+      summary: List mail folders
+      description: List top-level mail folders.
+      tags: [Mail folders]
+      externalDocs:
+        description: Official docs
+        url: https://learn.microsoft.com/graph/api/user-list-mailfolders?view=graph-rest-1.0
+      parameters:
+        - $ref: '#/components/parameters/Top'
+        - $ref: '#/components/parameters/Skip'
+        - $ref: '#/components/parameters/Filter'
+        - $ref: '#/components/parameters/Select'
+      responses:
+        '200':
+          $ref: '#/components/responses/ObjectArray'
+        default:
+          $ref: '#/components/responses/Error'
+
+  /me/mailFolders/{mailFolder-id}:
+    get:
+      operationId: get_mail_folder
+      summary: Get mail folder
+      description: Retrieve a mail folder, including item counts.
+      tags: [Mail folders]
+      externalDocs:
+        description: Official docs
+        url: https://learn.microsoft.com/graph/api/mailfolder-get?view=graph-rest-1.0
+      parameters:
+        - $ref: '#/components/parameters/MailFolderId'
+        - $ref: '#/components/parameters/Select'
+      responses:
+        '200':
+          $ref: '#/components/responses/Object'
+        default:
+          $ref: '#/components/responses/Error'
+
+  /me/mailFolders/{mailFolder-id}/messages:
+    get:
+      operationId: list_folder_messages
+      summary: List messages in folder
+      description: List messages in a mail folder.
+      tags: [Mail folders]
+      externalDocs:
+        description: Official docs
+        url: https://learn.microsoft.com/graph/api/mailfolder-list-messages?view=graph-rest-1.0
+      parameters:
+        - $ref: '#/components/parameters/MailFolderId'
+        - $ref: '#/components/parameters/Top'
+        - $ref: '#/components/parameters/Skip'
+        - $ref: '#/components/parameters/Search'
+        - $ref: '#/components/parameters/Filter'
+        - $ref: '#/components/parameters/Count'
+        - $ref: '#/components/parameters/OrderBy'
+        - $ref: '#/components/parameters/Select'
+        - $ref: '#/components/parameters/Expand'
+      responses:
+        '200':
+          $ref: '#/components/responses/ObjectArray'
+        default:
+          $ref: '#/components/responses/Error'
+
+  /me/calendars:
+    get:
+      operationId: list_calendars
+      summary: List calendars
+      description: List the signed-in user calendars.
+      tags: [Calendar]
+      externalDocs:
+        description: Official docs
+        url: https://learn.microsoft.com/graph/api/user-list-calendars?view=graph-rest-1.0
+      parameters:
+        - $ref: '#/components/parameters/Top'
+        - $ref: '#/components/parameters/Skip'
+        - $ref: '#/components/parameters/Select'
+      responses:
+        '200':
+          $ref: '#/components/responses/ObjectArray'
+        default:
+          $ref: '#/components/responses/Error'
+
+  /me/events:
+    get:
+      operationId: list_events
+      summary: List events
+      description: List events in the default calendar.
+      tags: [Calendar]
+      externalDocs:
+        description: Official docs
+        url: https://learn.microsoft.com/graph/api/user-list-events?view=graph-rest-1.0
+      parameters:
+        - $ref: '#/components/parameters/Top'
+        - $ref: '#/components/parameters/Skip'
+        - $ref: '#/components/parameters/Search'
+        - $ref: '#/components/parameters/Filter'
+        - $ref: '#/components/parameters/Count'
+        - $ref: '#/components/parameters/OrderBy'
+        - $ref: '#/components/parameters/Select'
+        - $ref: '#/components/parameters/Expand'
+      responses:
+        '200':
+          $ref: '#/components/responses/ObjectArray'
+        default:
+          $ref: '#/components/responses/Error'
+    post:
+      operationId: create_event
+      summary: Create event
+      description: Create an event in the default calendar.
+      tags: [Calendar]
+      externalDocs:
+        description: Official docs
+        url: https://learn.microsoft.com/graph/api/user-post-events?view=graph-rest-1.0
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EventWriteRequest'
+      responses:
+        '200':
+          $ref: '#/components/responses/Object'
+        '201':
+          $ref: '#/components/responses/Object'
+        default:
+          $ref: '#/components/responses/Error'
+
+  /me/calendarView:
+    get:
+      operationId: list_calendar_view
+      summary: List calendar view
+      description: List event occurrences, including recurring ones, in a time range.
+      tags: [Calendar]
+      externalDocs:
+        description: Official docs
+        url: https://learn.microsoft.com/graph/api/calendar-list-calendarview?view=graph-rest-1.0
+      parameters:
+        - $ref: '#/components/parameters/StartDateTime'
+        - $ref: '#/components/parameters/EndDateTime'
+        - $ref: '#/components/parameters/Top'
+        - $ref: '#/components/parameters/Skip'
+        - $ref: '#/components/parameters/Filter'
+        - $ref: '#/components/parameters/OrderBy'
+        - $ref: '#/components/parameters/Select'
+      responses:
+        '200':
+          $ref: '#/components/responses/ObjectArray'
+        default:
+          $ref: '#/components/responses/Error'
+
+  /me/calendars/{calendar-id}/events:
+    get:
+      operationId: list_calendar_events
+      summary: List events in calendar
+      description: List events in a specific calendar.
+      tags: [Calendar]
+      externalDocs:
+        description: Official docs
+        url: https://learn.microsoft.com/graph/api/calendar-list-events?view=graph-rest-1.0
+      parameters:
+        - $ref: '#/components/parameters/CalendarId'
+        - $ref: '#/components/parameters/Top'
+        - $ref: '#/components/parameters/Skip'
+        - $ref: '#/components/parameters/Search'
+        - $ref: '#/components/parameters/Filter'
+        - $ref: '#/components/parameters/Count'
+        - $ref: '#/components/parameters/OrderBy'
+        - $ref: '#/components/parameters/Select'
+        - $ref: '#/components/parameters/Expand'
+      responses:
+        '200':
+          $ref: '#/components/responses/ObjectArray'
+        default:
+          $ref: '#/components/responses/Error'
+    post:
+      operationId: create_calendar_event
+      summary: Create event in calendar
+      description: Create an event in a specific calendar.
+      tags: [Calendar]
+      externalDocs:
+        description: Official docs
+        url: https://learn.microsoft.com/graph/api/calendar-post-events?view=graph-rest-1.0
+      parameters:
+        - $ref: '#/components/parameters/CalendarId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EventWriteRequest'
+      responses:
+        '200':
+          $ref: '#/components/responses/Object'
+        '201':
+          $ref: '#/components/responses/Object'
+        default:
+          $ref: '#/components/responses/Error'
+
+  /me/events/{event-id}:
+    get:
+      operationId: get_event
+      summary: Get event
+      description: Retrieve an event.
+      tags: [Calendar]
+      externalDocs:
+        description: Official docs
+        url: https://learn.microsoft.com/graph/api/event-get?view=graph-rest-1.0
+      parameters:
+        - $ref: '#/components/parameters/EventId'
+        - $ref: '#/components/parameters/Select'
+        - $ref: '#/components/parameters/Expand'
+      responses:
+        '200':
+          $ref: '#/components/responses/Object'
+        default:
+          $ref: '#/components/responses/Error'
+    patch:
+      operationId: update_event
+      summary: Update event
+      description: Update an event.
+      tags: [Calendar]
+      externalDocs:
+        description: Official docs
+        url: https://learn.microsoft.com/graph/api/event-update?view=graph-rest-1.0
+      parameters:
+        - $ref: '#/components/parameters/EventId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EventWriteRequest'
+      responses:
+        '200':
+          $ref: '#/components/responses/Object'
+        default:
+          $ref: '#/components/responses/Error'
+    delete:
+      operationId: delete_event
+      summary: Delete event
+      description: Delete an event.
+      tags: [Calendar]
+      externalDocs:
+        description: Official docs
+        url: https://learn.microsoft.com/graph/api/event-delete?view=graph-rest-1.0
+      parameters:
+        - $ref: '#/components/parameters/EventId'
+      responses:
+        '204':
+          $ref: '#/components/responses/NoContent'
+        default:
+          $ref: '#/components/responses/Error'
+
+  /me/events/{event-id}/accept:
+    post:
+      operationId: accept_event
+      summary: Accept event
+      description: Accept an event invitation.
+      tags: [Calendar]
+      externalDocs:
+        description: Official docs
+        url: https://learn.microsoft.com/graph/api/event-accept?view=graph-rest-1.0
+      parameters:
+        - $ref: '#/components/parameters/EventId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EventResponseRequest'
+      responses:
+        '204':
+          $ref: '#/components/responses/NoContent'
+        default:
+          $ref: '#/components/responses/Error'
+
+  /me/events/{event-id}/tentativelyAccept:
+    post:
+      operationId: tentatively_accept_event
+      summary: Tentatively accept event
+      description: Tentatively accept an event invitation.
+      tags: [Calendar]
+      externalDocs:
+        description: Official docs
+        url: https://learn.microsoft.com/graph/api/event-tentativelyaccept?view=graph-rest-1.0
+      parameters:
+        - $ref: '#/components/parameters/EventId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EventResponseRequest'
+      responses:
+        '204':
+          $ref: '#/components/responses/NoContent'
+        default:
+          $ref: '#/components/responses/Error'
+
+  /me/events/{event-id}/decline:
+    post:
+      operationId: decline_event
+      summary: Decline event
+      description: Decline an event invitation.
+      tags: [Calendar]
+      externalDocs:
+        description: Official docs
+        url: https://learn.microsoft.com/graph/api/event-decline?view=graph-rest-1.0
+      parameters:
+        - $ref: '#/components/parameters/EventId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EventResponseRequest'
+      responses:
+        '204':
+          $ref: '#/components/responses/NoContent'
+        default:
+          $ref: '#/components/responses/Error'
+
+  /me/calendar/getSchedule:
+    post:
+      operationId: get_schedule
+      summary: Get free/busy schedule
+      description: Get free/busy availability for users and resources in a time range.
+      tags: [Calendar]
+      externalDocs:
+        description: Official docs
+        url: https://learn.microsoft.com/graph/api/calendar-getschedule?view=graph-rest-1.0
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/GetScheduleRequest'
+      responses:
+        '200':
+          $ref: '#/components/responses/ObjectArray'
+        default:
+          $ref: '#/components/responses/Error'
+
+  /me/contacts:
+    get:
+      operationId: list_contacts
+      summary: List contacts
+      description: List the signed-in user contacts.
+      tags: [Contacts]
+      externalDocs:
+        description: Official docs
+        url: https://learn.microsoft.com/graph/api/user-list-contacts?view=graph-rest-1.0
+      parameters:
+        - $ref: '#/components/parameters/Top'
+        - $ref: '#/components/parameters/Skip'
+        - $ref: '#/components/parameters/Search'
+        - $ref: '#/components/parameters/Filter'
+        - $ref: '#/components/parameters/Count'
+        - $ref: '#/components/parameters/OrderBy'
+        - $ref: '#/components/parameters/Select'
+        - $ref: '#/components/parameters/Expand'
+      responses:
+        '200':
+          $ref: '#/components/responses/ObjectArray'
+        default:
+          $ref: '#/components/responses/Error'
+    post:
+      operationId: create_contact
+      summary: Create contact
+      description: Create a contact.
+      tags: [Contacts]
+      externalDocs:
+        description: Official docs
+        url: https://learn.microsoft.com/graph/api/user-post-contacts?view=graph-rest-1.0
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ObjectWriteRequest'
+      responses:
+        '200':
+          $ref: '#/components/responses/Object'
+        '201':
+          $ref: '#/components/responses/Object'
+        default:
+          $ref: '#/components/responses/Error'
+
+  /me/contacts/{contact-id}:
+    get:
+      operationId: get_contact
+      summary: Get contact
+      description: Retrieve a contact.
+      tags: [Contacts]
+      externalDocs:
+        description: Official docs
+        url: https://learn.microsoft.com/graph/api/contact-get?view=graph-rest-1.0
+      parameters:
+        - $ref: '#/components/parameters/ContactId'
+        - $ref: '#/components/parameters/Select'
+      responses:
+        '200':
+          $ref: '#/components/responses/Object'
+        default:
+          $ref: '#/components/responses/Error'
+    patch:
+      operationId: update_contact
+      summary: Update contact
+      description: Update a contact.
+      tags: [Contacts]
+      externalDocs:
+        description: Official docs
+        url: https://learn.microsoft.com/graph/api/contact-update?view=graph-rest-1.0
+      parameters:
+        - $ref: '#/components/parameters/ContactId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ObjectWriteRequest'
+      responses:
+        '200':
+          $ref: '#/components/responses/Object'
+        default:
+          $ref: '#/components/responses/Error'
+    delete:
+      operationId: delete_contact
+      summary: Delete contact
+      description: Delete a contact.
+      tags: [Contacts]
+      externalDocs:
+        description: Official docs
+        url: https://learn.microsoft.com/graph/api/contact-delete?view=graph-rest-1.0
+      parameters:
+        - $ref: '#/components/parameters/ContactId'
+      responses:
+        '204':
+          $ref: '#/components/responses/NoContent'
+        default:
+          $ref: '#/components/responses/Error'
+
+  /me/drive:
+    get:
+      operationId: get_my_drive
+      summary: Get my OneDrive
+      description: Retrieve the signed-in user OneDrive.
+      tags: [Drives]
+      externalDocs:
+        description: Official docs
+        url: https://learn.microsoft.com/graph/api/drive-get?view=graph-rest-1.0
+      parameters:
+        - $ref: '#/components/parameters/Select'
+      responses:
+        '200':
+          $ref: '#/components/responses/Object'
+        default:
+          $ref: '#/components/responses/Error'
+
+  /me/drive/root/children:
+    get:
+      operationId: list_my_drive_root_children
+      summary: List OneDrive root items
+      description: List files and folders at the root of the user OneDrive.
+      tags: [Drives]
+      externalDocs:
+        description: Official docs
+        url: https://learn.microsoft.com/graph/api/driveitem-list-children?view=graph-rest-1.0
+      parameters:
+        - $ref: '#/components/parameters/Top'
+        - $ref: '#/components/parameters/Skip'
+        - $ref: '#/components/parameters/Filter'
+        - $ref: '#/components/parameters/OrderBy'
+        - $ref: '#/components/parameters/Select'
+        - $ref: '#/components/parameters/Expand'
+      responses:
+        '200':
+          $ref: '#/components/responses/ObjectArray'
+        default:
+          $ref: '#/components/responses/Error'
+
+  "/me/drive/root/search(q='{q}')":
+    get:
+      operationId: search_my_drive
+      summary: Search OneDrive
+      description: Search the user OneDrive for files and folders by name or content.
+      tags: [Drives]
+      externalDocs:
+        description: Official docs
+        url: https://learn.microsoft.com/graph/api/driveitem-search?view=graph-rest-1.0
+      parameters:
+        - $ref: '#/components/parameters/SearchQuery'
+        - $ref: '#/components/parameters/Top'
+        - $ref: '#/components/parameters/Select'
+      responses:
+        '200':
+          $ref: '#/components/responses/ObjectArray'
+        default:
+          $ref: '#/components/responses/Error'
+
+  /me/drive/sharedWithMe:
+    get:
+      operationId: list_shared_with_me
+      summary: List files shared with me
+      description: List drive items shared with the signed-in user.
+      tags: [Drives]
+      externalDocs:
+        description: Official docs
+        url: https://learn.microsoft.com/graph/api/drive-sharedwithme?view=graph-rest-1.0
+      parameters:
+        - $ref: '#/components/parameters/Top'
+      responses:
+        '200':
+          $ref: '#/components/responses/ObjectArray'
+        default:
+          $ref: '#/components/responses/Error'
+
+  /drives/{drive-id}:
+    get:
+      operationId: get_drive
+      summary: Get drive
+      description: Retrieve a drive by ID.
+      tags: [Drives]
+      externalDocs:
+        description: Official docs
+        url: https://learn.microsoft.com/graph/api/drive-get?view=graph-rest-1.0
+      parameters:
+        - $ref: '#/components/parameters/DriveId'
+        - $ref: '#/components/parameters/Select'
+      responses:
+        '200':
+          $ref: '#/components/responses/Object'
+        default:
+          $ref: '#/components/responses/Error'
+
+  /drives/{drive-id}/items/{driveItem-id}:
+    get:
+      operationId: get_drive_item
+      summary: Get drive item
+      description: Retrieve file or folder metadata.
+      tags: [Drive items]
+      externalDocs:
+        description: Official docs
+        url: https://learn.microsoft.com/graph/api/driveitem-get?view=graph-rest-1.0
+      parameters:
+        - $ref: '#/components/parameters/DriveId'
+        - $ref: '#/components/parameters/DriveItemId'
+        - $ref: '#/components/parameters/Select'
+        - $ref: '#/components/parameters/Expand'
+      responses:
+        '200':
+          $ref: '#/components/responses/Object'
+        default:
+          $ref: '#/components/responses/Error'
+
+  /drives/{drive-id}/items/{driveItem-id}/children:
+    get:
+      operationId: list_drive_item_children
+      summary: List folder children
+      description: List the children of a folder.
+      tags: [Drive items]
+      externalDocs:
+        description: Official docs
+        url: https://learn.microsoft.com/graph/api/driveitem-list-children?view=graph-rest-1.0
+      parameters:
+        - $ref: '#/components/parameters/DriveId'
+        - $ref: '#/components/parameters/DriveItemId'
+        - $ref: '#/components/parameters/Top'
+        - $ref: '#/components/parameters/Skip'
+        - $ref: '#/components/parameters/Filter'
+        - $ref: '#/components/parameters/OrderBy'
+        - $ref: '#/components/parameters/Select'
+        - $ref: '#/components/parameters/Expand'
+      responses:
+        '200':
+          $ref: '#/components/responses/ObjectArray'
+        default:
+          $ref: '#/components/responses/Error'
+
+  /drives/{drive-id}/items/{driveItem-id}/content:
+    get:
+      operationId: download_drive_item_content
+      summary: Download file content
+      description: Download the binary content of a file.
+      tags: [Drive items]
+      externalDocs:
+        description: Official docs
+        url: https://learn.microsoft.com/graph/api/driveitem-get-content?view=graph-rest-1.0
+      parameters:
+        - $ref: '#/components/parameters/DriveId'
+        - $ref: '#/components/parameters/DriveItemId'
+      responses:
+        '200':
+          $ref: '#/components/responses/Binary'
+        default:
+          $ref: '#/components/responses/Error'
+    put:
+      operationId: overwrite_drive_item_content
+      summary: Overwrite file content
+      description: Replace the binary content of an existing file.
+      tags: [Drive items]
+      externalDocs:
+        description: Official docs
+        url: https://learn.microsoft.com/graph/api/driveitem-put-content?view=graph-rest-1.0
+      parameters:
+        - $ref: '#/components/parameters/DriveId'
+        - $ref: '#/components/parameters/DriveItemId'
+      requestBody:
+        required: true
+        content:
+          application/octet-stream:
+            schema:
+              type: string
+              format: binary
+      responses:
+        '200':
+          $ref: '#/components/responses/Object'
+        default:
+          $ref: '#/components/responses/Error'
+
+  /drives/{drive-id}/items/{driveItem-id}/createLink:
+    post:
+      operationId: create_drive_item_link
+      summary: Create sharing link
+      description: Create a sharing link for a file or folder.
+      tags: [Drive items]
+      externalDocs:
+        description: Official docs
+        url: https://learn.microsoft.com/graph/api/driveitem-createlink?view=graph-rest-1.0
+      parameters:
+        - $ref: '#/components/parameters/DriveId'
+        - $ref: '#/components/parameters/DriveItemId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateLinkRequest'
+      responses:
+        '200':
+          $ref: '#/components/responses/Object'
+        '201':
+          $ref: '#/components/responses/Object'
+        default:
+          $ref: '#/components/responses/Error'
+
+  /sites:
+    get:
+      operationId: list_sites
+      summary: Search sites
+      description: Search SharePoint sites. Pass `$search=*` or a keyword.
+      tags: [Sites]
+      externalDocs:
+        description: Official docs
+        url: https://learn.microsoft.com/graph/api/site-search?view=graph-rest-1.0
+      parameters:
+        - $ref: '#/components/parameters/Search'
+        - $ref: '#/components/parameters/Top'
+      responses:
+        '200':
+          $ref: '#/components/responses/ObjectArray'
+        default:
+          $ref: '#/components/responses/Error'
+
+  /sites/{site-id}:
+    get:
+      operationId: get_site
+      summary: Get site
+      description: Retrieve a SharePoint site.
+      tags: [Sites]
+      externalDocs:
+        description: Official docs
+        url: https://learn.microsoft.com/graph/api/site-get?view=graph-rest-1.0
+      parameters:
+        - $ref: '#/components/parameters/SiteId'
+        - $ref: '#/components/parameters/Select'
+      responses:
+        '200':
+          $ref: '#/components/responses/Object'
+        default:
+          $ref: '#/components/responses/Error'
+
+  /sites/{site-id}/drives:
+    get:
+      operationId: list_site_drives
+      summary: List site document libraries
+      description: List document libraries for a site.
+      tags: [Sites]
+      externalDocs:
+        description: Official docs
+        url: https://learn.microsoft.com/graph/api/drive-list?view=graph-rest-1.0
+      parameters:
+        - $ref: '#/components/parameters/SiteId'
+        - $ref: '#/components/parameters/Top'
+        - $ref: '#/components/parameters/Select'
+      responses:
+        '200':
+          $ref: '#/components/responses/ObjectArray'
+        default:
+          $ref: '#/components/responses/Error'
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  parameters:
+    MessageId:
+      name: message-id
+      in: path
+      required: true
+      description: The message identifier.
+      schema:
+        type: string
+    MailFolderId:
+      name: mailFolder-id
+      in: path
+      required: true
+      description: The mail folder identifier. Well-known names such as `inbox`, `drafts`, `sentitems` also work.
+      schema:
+        type: string
+    AttachmentId:
+      name: attachment-id
+      in: path
+      required: true
+      description: The attachment identifier.
+      schema:
+        type: string
+    CalendarId:
+      name: calendar-id
+      in: path
+      required: true
+      description: The calendar identifier.
+      schema:
+        type: string
+    EventId:
+      name: event-id
+      in: path
+      required: true
+      description: The event identifier.
+      schema:
+        type: string
+    ContactId:
+      name: contact-id
+      in: path
+      required: true
+      description: The contact identifier.
+      schema:
+        type: string
+    DriveId:
+      name: drive-id
+      in: path
+      required: true
+      description: The drive identifier.
+      schema:
+        type: string
+    DriveItemId:
+      name: driveItem-id
+      in: path
+      required: true
+      description: The drive item identifier for a file or folder.
+      schema:
+        type: string
+    SiteId:
+      name: site-id
+      in: path
+      required: true
+      description: The SharePoint site identifier.
+      schema:
+        type: string
+    SearchQuery:
+      name: q
+      in: path
+      required: true
+      description: Search text.
+      schema:
+        type: string
+    StartDateTime:
+      name: startDateTime
+      in: query
+      required: true
+      description: Start of the time range, ISO 8601.
+      schema:
+        type: string
+    EndDateTime:
+      name: endDateTime
+      in: query
+      required: true
+      description: End of the time range, ISO 8601.
+      schema:
+        type: string
+    Top:
+      name: $top
+      in: query
+      description: Maximum number of results to return.
+      schema:
+        type: integer
+        minimum: 1
+    Skip:
+      name: $skip
+      in: query
+      description: Number of results to skip.
+      schema:
+        type: integer
+        minimum: 0
+    Search:
+      name: $search
+      in: query
+      description: Search expression when supported by the endpoint, for example `"from:alice"` for messages.
+      schema:
+        type: string
+    Filter:
+      name: $filter
+      in: query
+      description: OData filter expression.
+      schema:
+        type: string
+    Count:
+      name: $count
+      in: query
+      description: Include a count of matching records when supported.
+      schema:
+        type: boolean
+    OrderBy:
+      name: $orderby
+      in: query
+      description: OData order expression.
+      schema:
+        type: string
+    Select:
+      name: $select
+      in: query
+      description: Comma-separated list of properties to return.
+      schema:
+        type: string
+    Expand:
+      name: $expand
+      in: query
+      description: Comma-separated related entities to expand.
+      schema:
+        type: string
+
+  responses:
+    Object:
+      description: Generic Microsoft Graph object response.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Object'
+    ObjectArray:
+      description: Generic Microsoft Graph collection response.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ObjectArrayResponse'
+    Binary:
+      description: Binary file content.
+      content:
+        application/octet-stream:
+          schema:
+            type: string
+            format: binary
+    NoContent:
+      description: Success with no response body.
+    Error:
+      description: Error response from Microsoft Graph.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+
+  schemas:
+    Object:
+      type: object
+      additionalProperties: true
+      description: Generic Microsoft Graph resource object.
+    ObjectArrayResponse:
+      type: object
+      additionalProperties: true
+      properties:
+        value:
+          type: array
+          items:
+            $ref: '#/components/schemas/Object'
+        '@odata.nextLink':
+          type: string
+          description: Link to the next page of results.
+        '@odata.count':
+          type: integer
+          description: Total result count when requested.
+    Error:
+      type: object
+      additionalProperties: true
+      properties:
+        error:
+          type: object
+          additionalProperties: true
+    ObjectWriteRequest:
+      type: object
+      additionalProperties: true
+      description: Microsoft Graph resource payload. Only the properties being set are needed.
+    MessageWriteRequest:
+      type: object
+      additionalProperties: true
+      description: >-
+        Graph message payload, for example `subject`, `body` (`contentType` and
+        `content`), `toRecipients`, `ccRecipients`, `isRead`.
+      properties:
+        subject:
+          type: string
+        body:
+          type: object
+          additionalProperties: true
+        toRecipients:
+          type: array
+          items:
+            type: object
+            additionalProperties: true
+        ccRecipients:
+          type: array
+          items:
+            type: object
+            additionalProperties: true
+        bccRecipients:
+          type: array
+          items:
+            type: object
+            additionalProperties: true
+        isRead:
+          type: boolean
+    SendMailRequest:
+      type: object
+      additionalProperties: true
+      properties:
+        message:
+          $ref: '#/components/schemas/MessageWriteRequest'
+        saveToSentItems:
+          type: boolean
+      required:
+        - message
+    ReplyRequest:
+      type: object
+      additionalProperties: true
+      description: Reply payload. `comment` is the reply text; `message` overrides other properties.
+      properties:
+        comment:
+          type: string
+        message:
+          $ref: '#/components/schemas/MessageWriteRequest'
+    ForwardRequest:
+      type: object
+      additionalProperties: true
+      properties:
+        comment:
+          type: string
+        toRecipients:
+          type: array
+          items:
+            type: object
+            additionalProperties: true
+      required:
+        - toRecipients
+    MoveRequest:
+      type: object
+      additionalProperties: true
+      properties:
+        destinationId:
+          type: string
+          description: Destination folder ID or well-known name such as `archive`.
+      required:
+        - destinationId
+    AttachmentWriteRequest:
+      type: object
+      additionalProperties: true
+      properties:
+        '@odata.type':
+          type: string
+          example: '#microsoft.graph.fileAttachment'
+        name:
+          type: string
+        contentType:
+          type: string
+        contentBytes:
+          type: string
+          description: Base64-encoded file content.
+      required:
+        - '@odata.type'
+        - name
+        - contentBytes
+    EventWriteRequest:
+      type: object
+      additionalProperties: true
+      description: >-
+        Graph event payload, for example `subject`, `start` and `end`
+        (`dateTime` and `timeZone`), `attendees`, `location`, `body`.
+      properties:
+        subject:
+          type: string
+        start:
+          type: object
+          additionalProperties: true
+        end:
+          type: object
+          additionalProperties: true
+        attendees:
+          type: array
+          items:
+            type: object
+            additionalProperties: true
+        location:
+          type: object
+          additionalProperties: true
+        body:
+          type: object
+          additionalProperties: true
+    EventResponseRequest:
+      type: object
+      additionalProperties: true
+      properties:
+        comment:
+          type: string
+        sendResponse:
+          type: boolean
+    GetScheduleRequest:
+      type: object
+      additionalProperties: true
+      properties:
+        schedules:
+          type: array
+          items:
+            type: string
+          description: Email addresses to look up.
+        startTime:
+          type: object
+          additionalProperties: true
+        endTime:
+          type: object
+          additionalProperties: true
+        availabilityViewInterval:
+          type: integer
+      required:
+        - schedules
+        - startTime
+        - endTime
+    CreateLinkRequest:
+      type: object
+      additionalProperties: true
+      properties:
+        type:
+          type: string
+          enum: [view, edit, embed]
+        scope:
+          type: string
+          enum: [anonymous, organization]
+      required:
+        - type
