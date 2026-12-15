@@ -1,0 +1,26 @@
+kind: app
+source: github.com/valon-technologies/gestalt-providers/app/gtreasury
+version: 0.0.1-alpha.1
+displayName: GTreasury (Ripple Treasury)
+description: Read GTreasury payments, account details, and balances.
+install:
+  - [bun, install, --frozen-lockfile]
+build:
+  - [bun, run, gestalt, build]
+run:
+  - [bun, run, gestalt, run, ., './provider.ts#provider']
+spec:
+  connections:
+    default:
+      mode: subject
+      auth:
+        type: manual
+        credentials:
+          - name: api_base_url
+            label: GTreasury API origin
+            description: Enter the HTTPS origin from your GTreasury administrator, including any port.
+          - name: operator_id
+            label: Operator ID
+            description: Use a read-only GTreasury operator.
+          - name: access_key
+            label: GTreasury access key

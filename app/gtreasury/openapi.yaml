@@ -1,0 +1,143 @@
+openapi: 3.0.3
+info:
+  title: GTreasury (Ripple Treasury)
+  version: "1"
+  description: Community-maintained subset for session authentication and treasury reads.
+security:
+  - session: []
+paths:
+  /api/v1/auth/request-token:
+    post:
+      operationId: requestToken
+      summary: Exchange operator credentials for a temporary session token.
+      security:
+        - operator: []
+          accessKey: []
+      responses:
+        '200':
+          description: Session token
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [Data]
+                properties:
+                  Data: { type: string, minLength: 1 }
+  /api/v1/funds-transfers/view:
+    post:
+      operationId: viewFundsTransfers
+      summary: Read funds transfers by date range and optional record key.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: '#/components/schemas/DatePage'
+                - type: object
+                  required: [DateType, ShowStatus, IncludePaymentDetail]
+                  properties:
+                    DateType: { type: string, enum: [P, V, T] }
+                    RecordKey: { type: integer, minimum: 1 }
+                    IncludePaymentDetail: { type: boolean }
+                    IncludeHistory: { type: boolean }
+                    ShowStatus:
+                      type: array
+                      items:
+                        type: object
+                        required: [Status]
+                        properties:
+                          Status: { type: integer }
+      responses:
+        '200':
+          description: Matching funds transfers
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [Data]
+                properties:
+                  Data:
+                    type: array
+                    items:
+                      type: object
+                      additionalProperties: true
+                      properties:
+                        RecordKey: { type: integer }
+                        StatusInfo:
+                          type: object
+                          properties:
+                            Status: { type: integer }
+                        HistoryStamps:
+                          type: array
+                          nullable: true
+                          items:
+                            type: object
+                            additionalProperties: true
+                            properties:
+                              Stamp: { type: string }
+                              ExtendedDescription: { type: string }
+                  Errors: { type: array, items: {} }
+  /api/v1/accounts/view:
+    post:
+      operationId: viewAccounts
+      summary: Read account information by account ID.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [AccountID]
+              properties:
+                AccountID: { type: string, minLength: 1 }
+      responses:
+        '200':
+          $ref: '#/components/responses/Records'
+  /api/v1/balances/view:
+    post:
+      operationId: viewBalances
+      summary: Read account balances by date.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: '#/components/schemas/DatePage'
+                - type: object
+                  required: [AccountId, BalanceType, DateType]
+                  properties:
+                    AccountId: { type: string, minLength: 1 }
+                    BalanceType: { type: string, enum: [Actual, Estimated] }
+                    DateType: { type: string, enum: [P, V, T] }
+      responses:
+        '200':
+          $ref: '#/components/responses/Records'
+components:
+  securitySchemes:
+    operator: { type: apiKey, in: header, name: GT-oper-id }
+    accessKey: { type: apiKey, in: header, name: GT-access-key }
+    session: { type: apiKey, in: header, name: GT-token }
+  schemas:
+    DatePage:
+      type: object
+      required: [StartDate, EndDate, Page, PageSize]
+      properties:
+        StartDate: { type: string, format: date }
+        EndDate: { type: string, format: date }
+        Page: { type: integer, minimum: 1 }
+        PageSize: { type: integer, minimum: 1 }
+  responses:
+    Records:
+      description: Matching records
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [Data]
+            properties:
+              Data:
+                type: array
+                items: { type: object, additionalProperties: true }
+              Errors: { type: array, items: {} }
