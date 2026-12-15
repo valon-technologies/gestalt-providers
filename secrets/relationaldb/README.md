@@ -22,4 +22,9 @@ providers:
         kmsKey: projects/example/locations/us-east1/keyRings/gestalt/cryptoKeys/runtime-secrets
 ```
 
-The provider is runtime-only and never creates or mutates the table.
+The provider never creates the table or runs DDL. It reads rows with
+`GetSecret`. It writes rows only through `PutSecret`, which gestaltd calls after
+`gestaltd secrets create|rotate` and `gestaltd secrets sync`. `PutSecret`
+upserts `(name, ciphertext)` with ciphertext gestaltd already encrypted with the
+same `kmsKey`, so the provider needs no KMS encrypt access. The database user
+needs INSERT and UPDATE on `_gestalt_secrets`.

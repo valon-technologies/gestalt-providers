@@ -71,6 +71,18 @@ func (p *Provider) GetSecret(ctx context.Context, name string) (string, error) {
 	return p.store.Get(ctx, name)
 }
 
+// PutSecret stores ciphertext that gestaltd encrypted with the same KMS key and
+// the secret name as additional authenticated data. Rows are only upserted.
+func (p *Provider) PutSecret(ctx context.Context, name string, ciphertext []byte) error {
+	if p.store == nil {
+		return fmt.Errorf("relationaldb secrets: provider is not configured")
+	}
+
+	ctx, cancel := context.WithTimeout(ctx, defaultTimeout)
+	defer cancel()
+	return p.store.Put(ctx, name, ciphertext)
+}
+
 func (p *Provider) Close() error {
 	if p.store == nil {
 		return nil
@@ -79,5 +91,6 @@ func (p *Provider) Close() error {
 }
 
 var _ gestalt.SecretsProvider = (*Provider)(nil)
+var _ gestalt.SecretWriter = (*Provider)(nil)
 var _ gestalt.MetadataProvider = (*Provider)(nil)
 var _ gestalt.Closer = (*Provider)(nil)
