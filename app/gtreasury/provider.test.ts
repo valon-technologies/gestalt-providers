@@ -164,3 +164,29 @@ test("returns only payment history and handles missing stamps", async () => {
     expect(await calls[1].json()).toMatchObject({ IncludeHistory: true, IncludePaymentDetail: false });
   }
 });
+
+test("declares the per-user Connect fields and keeps token exchange private", async () => {
+  const manifest = Bun.YAML.parse(await Bun.file(import.meta.dir + "/manifest.yaml").text());
+  expect(manifest).toMatchObject({
+    spec: {
+      connections: {
+        default: {
+          mode: "subject",
+          auth: {
+            type: "manual",
+            credentials: [
+              { name: "api_base_url" },
+              { name: "operator_id" },
+              { name: "access_key" },
+            ],
+          },
+        },
+      },
+    },
+  });
+  const catalog = Bun.YAML.parse(await Bun.file(import.meta.dir + "/catalog.yaml").text());
+  expect(catalog).toEqual(JSON.parse(provider.catalogJson()));
+  const calls = mockGT();
+  expect((await provider.execute("requestToken", {}, connect())).status).toBe(404);
+  expect(calls).toHaveLength(0);
+});
