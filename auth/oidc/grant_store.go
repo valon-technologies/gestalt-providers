@@ -318,27 +318,38 @@ func (s *grantStore) issueNamedWithOwner(ctx context.Context, subject, ownerSubj
 	}, nil
 }
 
-func (s *grantStore) introspect(ctx context.Context, token string) gestalt.IntrospectResponse {
-	record, err := s.tokens.Get(ctx, hashToken(token))
+// introspect reports an inactive token only when the stores say so. A store
+// error is returned instead: treating it as inactive would delete the token
+// hash below and permanently invalidate a still-valid token.
+func (s *grantStore) introspect(ctx context.Context, token string) (gestalt.IntrospectResponse, error) {
+	inactive := gestalt.IntrospectResponse{Active: false}
+	tokenHash := hashToken(token)
+	record, err := s.tokens.Get(ctx, tokenHash)
+	if errors.Is(err, gestalt.ErrNotFound) {
+		return inactive, nil
+	}
 	if err != nil {
-		return gestalt.IntrospectResponse{Active: false}
+		return inactive, fmt.Errorf("oidc auth: get token hash: %w", err)
 	}
 	grantID := recordString(record, "grant_id")
 	grantRecord, err := s.grants.Get(ctx, grantID)
-	if err != nil || recordBool(grantRecord, "revoked") || !recordTime(grantRecord, "expires_at").After(s.currentTime()) {
-		_ = s.tokens.Delete(ctx, hashToken(token))
-		return gestalt.IntrospectResponse{Active: false}
+	if err != nil && !errors.Is(err, gestalt.ErrNotFound) {
+		return inactive, fmt.Errorf("oidc auth: get grant %q: %w", grantID, err)
 	}
-	if !recordTime(record, "expires_at").After(s.currentTime()) {
-		_ = s.tokens.Delete(ctx, hashToken(token))
-		return gestalt.IntrospectResponse{Active: false}
+	now := s.currentTime()
+	if err != nil ||
+		recordBool(grantRecord, "revoked") ||
+		!recordTime(grantRecord, "expires_at").After(now) ||
+		!recordTime(record, "expires_at").After(now) {
+		_ = s.tokens.Delete(ctx, tokenHash)
+		return inactive, nil
 	}
 	return gestalt.IntrospectResponse{
 		Active:   true,
 		Subject:  recordString(record, "subject"),
 		Scope:    recordString(record, "scope"),
 		ClientID: recordString(record, "client_id"),
-	}
+	}, nil
 }
 
 func (s *grantStore) listGrantIDs(ctx context.Context, subjects []string) ([]string, error) {
