@@ -194,6 +194,41 @@ func TestIntrospectInactiveAfterRevokeGrant(t *testing.T) {
 	}
 }
 
+// failingGetStore simulates a transient store outage on reads.
+type failingGetStore struct {
+	indexeddb.ObjectStore
+	err error
+}
+
+func (f failingGetStore) Get(context.Context, string) (indexeddb.Record, error) {
+	return nil, f.err
+}
+
+func TestIntrospectKeepsTokenAfterTransientGrantStoreError(t *testing.T) {
+	p := New()
+	attachGrantStore(t, p)
+	ctx := context.Background()
+	issued, err := p.grants.issue(ctx, "user:user@example.com", "openid", defaultOAuthClientID, grantCategoryAPIToken, time.Hour)
+	if err != nil {
+		t.Fatalf("issue() error = %v", err)
+	}
+
+	healthyGrants := p.grants.grants
+	p.grants.grants = failingGetStore{ObjectStore: healthyGrants, err: errors.New("deadline exceeded")}
+	if _, err := p.Introspect(ctx, &gestalt.IntrospectRequest{Token: issued.accessToken}); err == nil {
+		t.Fatal("Introspect() during store outage expected error, got nil")
+	}
+
+	p.grants.grants = healthyGrants
+	resp, err := p.Introspect(ctx, &gestalt.IntrospectRequest{Token: issued.accessToken})
+	if err != nil {
+		t.Fatalf("Introspect() after recovery error = %v", err)
+	}
+	if !resp.Active {
+		t.Fatal("Introspect() after recovery expected active token; a transient store error must not invalidate it")
+	}
+}
+
 func TestListGrantsScopesToCaller(t *testing.T) {
 	p := New()
 	attachGrantStore(t, p)
@@ -777,7 +812,10 @@ func TestGrantStorePersistsAcrossRestart(t *testing.T) {
 	}
 	restarted.grants = restartedStore
 
-	resp := restarted.grants.introspect(ctx, accessToken)
+	resp, err := restarted.grants.introspect(ctx, accessToken)
+	if err != nil {
+		t.Fatalf("introspect(restart) error = %v", err)
+	}
 	if !resp.Active {
 		t.Fatal("introspect after restart expected active token")
 	}

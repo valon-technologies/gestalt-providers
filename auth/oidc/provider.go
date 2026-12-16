@@ -503,7 +503,10 @@ func (p *Provider) Introspect(ctx context.Context, req *gestalt.IntrospectReques
 	if err != nil {
 		return nil, err
 	}
-	resp := grants.introspect(ctx, strings.TrimSpace(req.Token))
+	resp, err := grants.introspect(ctx, strings.TrimSpace(req.Token))
+	if err != nil {
+		return nil, err
+	}
 	return &resp, nil
 }
 
