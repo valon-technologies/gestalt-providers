@@ -15,6 +15,14 @@ spec:
       alias: calendarList.list
     calendar.calendarList.get:
       alias: calendarList.get
+    calendar.calendars.insert:
+      alias: calendars.insert
+    calendar.acl.list:
+      alias: acl.list
+    calendar.acl.insert:
+      alias: acl.insert
+    calendar.acl.update:
+      alias: acl.update
     calendar.events.list:
       alias: events.list
     calendar.events.get:
