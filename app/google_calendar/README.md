@@ -19,8 +19,8 @@ See [Getting Started](https://gestaltd.ai/getting-started) and
 ## Capabilities
 
 Declarative provider built on the Google Calendar OpenAPI specification. Exposes
-operations for listing calendars, and listing, creating, updating, deleting, and
-quick-adding events.
+operations to list calendars, create secondary calendars, inspect and manage
+sharing rules, and list, create, update, delete and quick-add events.
 
 Authenticates with Google OAuth 2.0.
 
@@ -56,6 +56,10 @@ Representative operations include:
 - `events.quickAdd`
 - `calendarList.list`
 - `calendarList.get`
+- `calendars.insert`
+- `acl.list`
+- `acl.insert`
+- `acl.update`
 - `events.get`
 - `events.insert`
 - `events.update`
@@ -76,6 +80,28 @@ Example `events.quickAdd` call:
 ```ts
 await app.invoke("google_calendar", "events.quickAdd", { calendarId: "primary", text: "Team sync tomorrow at 10am" });
 ```
+
+### Create a secondary calendar and grant domain read access
+
+Use the intended [data owner's Google connection](https://developers.google.com/workspace/calendar/api/v3/reference/calendars/insert)
+for all calls. Persist the returned ID before changing permissions so a retry can
+resume sharing without creating another calendar. The caller supplies the domain.
+
+```ts
+const { id: calendarId } = await app.invoke("google_calendar", "calendars.insert", {
+  summary: "Team schedule",
+});
+const scope = { type: "domain", value: "example.com" };
+const params = { calendarId, scope, role: "reader", sendNotifications: false };
+await app.invoke("google_calendar", "acl.insert", params);
+```
+
+Before inserting a rule, check `acl.list` for existing grants, following
+`nextPageToken` with `pageToken`. If a domain rule already exists, use
+`acl.update` with its `ruleId` and the desired rule fields. Verify sharing
+before publishing events. Workspace policy can restrict the effective access.
+[Sharing](https://developers.google.com/workspace/calendar/api/concepts/sharing)
+and subscribing are separate actions.
 
 ## Documentation
 - [Provider Development](https://gestaltd.ai/providers)
