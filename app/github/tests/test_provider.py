@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import base64
 import io
 import json
 import pathlib
@@ -281,6 +282,8 @@ class RecordingGitHubClient(client_module.GitHubAPIClient):
             return {"sha": "new-commit"}
         if path == "/repos/acme/widgets/git/refs":
             return {}
+        if path.startswith("/repos/acme/widgets/actions/runs/777/artifacts"):
+            return {"total_count": 1, "artifacts": [{"id": 555, "name": "coverage"}]}
         raise AssertionError(f"unexpected GitHub request {method} {path}")
 
     def github_json_value(
@@ -371,6 +374,19 @@ class RecordingGitHubClient(client_module.GitHubAPIClient):
             ("GET", f"/repos/{owner}/{repo}/actions/jobs/{job_id}/logs", token, {})
         )
         return "log line one\nlog line two\n"
+
+    def workflow_artifact_zip(
+        self, token: str, owner: str, repo: str, artifact_id: int, *, max_bytes: int
+    ) -> bytes:
+        self.requests.append(
+            (
+                "GET",
+                f"/repos/{owner}/{repo}/actions/artifacts/{artifact_id}/zip",
+                token,
+                {"max_bytes": max_bytes},
+            )
+        )
+        return b"PK\x03\x04zip-bytes"
 
 
 class GitHubProviderTests(unittest.TestCase):
@@ -4155,6 +4171,93 @@ class GitHubProviderTests(unittest.TestCase):
                 "actions-token", "acme", "widgets", 789
             )
         self.assertEqual(logs, "job log content\n")
+
+    def test_workflow_artifact_zip_returns_opener_body(self) -> None:
+        response = mock.MagicMock()
+        response.__enter__.return_value = response
+        response.read.return_value = b"PK\x03\x04zip-bytes"
+        opener = mock.Mock()
+        opener.open.return_value = response
+        with mock.patch(
+            "internals.client.urllib.request.build_opener", return_value=opener
+        ):
+            archive = client_module.workflow_artifact_zip(
+                "actions-token", "acme", "widgets", 555, max_bytes=1024
+            )
+        self.assertEqual(archive, b"PK\x03\x04zip-bytes")
+        response.read.assert_called_once_with(1025)
+
+    def test_workflow_artifact_zip_rejects_oversized_body(self) -> None:
+        response = mock.MagicMock()
+        response.__enter__.return_value = response
+        response.read.return_value = b"x" * 11
+        opener = mock.Mock()
+        opener.open.return_value = response
+        with mock.patch(
+            "internals.client.urllib.request.build_opener", return_value=opener
+        ):
+            with self.assertRaises(client_module.GitHubAPIError) as raised:
+                client_module.workflow_artifact_zip(
+                    "actions-token", "acme", "widgets", 555, max_bytes=10
+                )
+        self.assertEqual(raised.exception.status, HTTPStatus.REQUEST_ENTITY_TOO_LARGE)
+
+    def test_workflow_run_artifact_operations_use_actions_read(self) -> None:
+        recording_client = RecordingGitHubClient()
+        subject = github_request().subject
+
+        listed = operations_module.list_workflow_run_artifacts(
+            operations_module.GitHubListWorkflowRunArtifactsRequest(
+                owner="acme",
+                repo="widgets",
+                run_id=777,
+                name="coverage",
+                per_page=5,
+            ),
+            subject=subject,
+            authorization=FakeAuthorization(),
+            client=recording_client,
+        )
+        downloaded = operations_module.download_workflow_run_artifact(
+            operations_module.GitHubDownloadWorkflowRunArtifactRequest(
+                owner="acme", repo="widgets", artifact_id=555
+            ),
+            subject=subject,
+            authorization=FakeAuthorization(),
+            client=recording_client,
+        )
+
+        self.assertIsNotNone(listed)
+        self.assertEqual(
+            downloaded,
+            {
+                "content_base64": base64.b64encode(b"PK\x03\x04zip-bytes").decode(),
+                "size_bytes": len(b"PK\x03\x04zip-bytes"),
+            },
+        )
+        paths = [request[1] for request in recording_client.requests]
+        list_path = next(path for path in paths if "/runs/777/artifacts" in path)
+        self.assertIn("name=coverage", list_path)
+        self.assertEqual(
+            paths[-1], "/repos/acme/widgets/actions/artifacts/555/zip"
+        )
+        self.assertTrue(
+            all(
+                permissions == {"actions": "read"}
+                for _, _, permissions in recording_client.tokens
+            )
+        )
+
+    def test_workflow_run_artifact_operations_deny_unauthorized_subject(self) -> None:
+        with self.assertRaises(operations_module.GitHubAuthorizationError):
+            operations_module.download_workflow_run_artifact(
+                operations_module.GitHubDownloadWorkflowRunArtifactRequest(
+                    owner="acme", repo="widgets", artifact_id=555
+                ),
+                subject=github_request().subject,
+                authorization=FakeAuthorization(allowed=False),
+                client=RecordingGitHubClient(),
+            )
 
     def test_cicd_bot_read_operations_use_expected_paths_and_permissions(self) -> None:
         calls: list[tuple[str, str, dict[str, Any], str]] = []

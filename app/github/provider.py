@@ -41,6 +41,8 @@ from internals.constants import (
     BOT_GET_MERGE_QUEUE_OPERATION,
     BOT_GET_USER_OPERATION,
     BOT_GET_WORKFLOW_JOB_LOGS_OPERATION,
+    BOT_LIST_WORKFLOW_RUN_ARTIFACTS_OPERATION,
+    BOT_DOWNLOAD_WORKFLOW_RUN_ARTIFACT_OPERATION,
     BOT_GET_WORKFLOW_RUN_OPERATION,
     BOT_LIST_CHECK_RUN_ANNOTATIONS_OPERATION,
     BOT_LIST_CHECK_SUITE_CHECK_RUNS_OPERATION,
@@ -106,6 +108,8 @@ from internals.operations import (
     GitHubListWorkflowRunJobsRequest,
     GitHubListWorkflowRunsRequest,
     GitHubGetWorkflowJobLogsRequest,
+    GitHubListWorkflowRunArtifactsRequest,
+    GitHubDownloadWorkflowRunArtifactRequest,
     GitHubListIssueCommentsRequest,
     GitHubSearchPullRequestsRequest,
     GitHubGetMergeQueueRequest,
@@ -172,6 +176,8 @@ from internals.operations import (
     list_workflow_run_jobs,
     list_workflow_runs,
     get_workflow_job_logs,
+    list_workflow_run_artifacts,
+    download_workflow_run_artifact,
     list_issue_comments,
     search_pull_requests,
     get_merge_queue,
@@ -1037,6 +1043,31 @@ class GetWorkflowJobLogsInput(gestalt.Model):
     owner: str = gestalt.field(description="Repository owner")
     repo: str = gestalt.field(description="Repository name")
     job_id: int = gestalt.field(description="GitHub Actions workflow job ID")
+
+
+class ListWorkflowRunArtifactsInput(gestalt.Model):
+    owner: str = gestalt.field(description="Repository owner")
+    repo: str = gestalt.field(description="Repository name")
+    run_id: int = gestalt.field(description="GitHub Actions workflow run ID")
+    name: str = gestalt.field(
+        description="Filter artifacts by exact name",
+        default="",
+        required=False,
+    )
+    per_page: int = gestalt.field(
+        description="Results per page, from 1 through 100",
+        default=0,
+        required=False,
+    )
+    page: int = gestalt.field(
+        description="Page number, starting at 1", default=0, required=False
+    )
+
+
+class DownloadWorkflowRunArtifactInput(gestalt.Model):
+    owner: str = gestalt.field(description="Repository owner")
+    repo: str = gestalt.field(description="Repository name")
+    artifact_id: int = gestalt.field(description="GitHub Actions artifact ID")
 
 
 class ListIssueCommentsInput(gestalt.Model):
@@ -2069,6 +2100,26 @@ def bot_get_workflow_job_logs(
 ) -> OperationResult:
     return _run_bot(lambda: {"logs": (get_workflow_job_logs(
 _to_request(GitHubGetWorkflowJobLogsRequest, input), **_bot_call(req)))})
+@app.operation(
+    id=BOT_LIST_WORKFLOW_RUN_ARTIFACTS_OPERATION,
+    method="GET",
+    description="List artifacts for a GitHub Actions workflow run using a GitHub App installation token",
+)
+def bot_list_workflow_run_artifacts(
+    input: ListWorkflowRunArtifactsInput, req: gestalt.Request
+) -> OperationResult:
+    return _run_bot(lambda: list_workflow_run_artifacts(
+        _to_request(GitHubListWorkflowRunArtifactsRequest, input), **_bot_call(req)))
+@app.operation(
+    id=BOT_DOWNLOAD_WORKFLOW_RUN_ARTIFACT_OPERATION,
+    method="GET",
+    description="Download a GitHub Actions artifact zip as base64 using a GitHub App installation token",
+)
+def bot_download_workflow_run_artifact(
+    input: DownloadWorkflowRunArtifactInput, req: gestalt.Request
+) -> OperationResult:
+    return _run_bot(lambda: download_workflow_run_artifact(
+        _to_request(GitHubDownloadWorkflowRunArtifactRequest, input), **_bot_call(req)))
 @app.operation(
     id=BOT_LIST_ISSUE_COMMENTS_OPERATION,
     method="GET",
