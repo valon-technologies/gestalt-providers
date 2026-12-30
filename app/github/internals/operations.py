@@ -25,6 +25,7 @@ from .constants import (
     GITHUB_REPOSITORY_ACTION_BOT,
     GITHUB_REPOSITORY_RESOURCE_TYPE,
     MAX_GITHUB_PATCH_CHARS,
+    MAX_WORKFLOW_ARTIFACT_BYTES,
 )
 from .errors import GitHubAPIError, GitHubAuthorizationError
 from .helpers import (
@@ -470,6 +471,23 @@ class GitHubGetWorkflowJobLogsRequest:
     owner: str
     repo: str
     job_id: int
+
+
+@dataclass(frozen=True, slots=True)
+class GitHubListWorkflowRunArtifactsRequest:
+    owner: str
+    repo: str
+    run_id: int
+    name: str = ""
+    per_page: int = 0
+    page: int = 0
+
+
+@dataclass(frozen=True, slots=True)
+class GitHubDownloadWorkflowRunArtifactRequest:
+    owner: str
+    repo: str
+    artifact_id: int
 
 
 @dataclass(frozen=True, slots=True)
@@ -2522,6 +2540,64 @@ def get_workflow_job_logs(
         installation_id, repositories=[repo], permissions={"actions": "read"}
     )
     return github.workflow_job_logs(token, owner, repo, job_id)
+
+
+def list_workflow_run_artifacts(
+    request: GitHubListWorkflowRunArtifactsRequest,
+    *,
+    subject: gestalt.Subject,
+    authorization: gestalt.Authorization | None = None,
+    client: GitHubAPIClient | None = None,
+) -> Any:
+    github = github_client(client)
+    owner = require_slug(request.owner, "owner")
+    repo = require_slug(request.repo, "repo")
+    run_id = require_positive_int(request.run_id, "run_id")
+    params = pagination_params(per_page=request.per_page, page=request.page)
+    if request.name.strip():
+        params["name"] = request.name.strip()
+    installation_id = scoped_installation_id(
+        subject,
+        owner=owner,
+        repo=repo,
+        authorization=authorization,
+        client=github,
+    )
+    token = github.installation_token(
+        installation_id, repositories=[repo], permissions={"actions": "read"}
+    )
+    path = repo_path(owner, repo, "actions", "runs", str(run_id), "artifacts")
+    return github.github_json("GET", path_with_query(path, params), token)
+
+
+def download_workflow_run_artifact(
+    request: GitHubDownloadWorkflowRunArtifactRequest,
+    *,
+    subject: gestalt.Subject,
+    authorization: gestalt.Authorization | None = None,
+    client: GitHubAPIClient | None = None,
+) -> dict[str, Any]:
+    github = github_client(client)
+    owner = require_slug(request.owner, "owner")
+    repo = require_slug(request.repo, "repo")
+    artifact_id = require_positive_int(request.artifact_id, "artifact_id")
+    installation_id = scoped_installation_id(
+        subject,
+        owner=owner,
+        repo=repo,
+        authorization=authorization,
+        client=github,
+    )
+    token = github.installation_token(
+        installation_id, repositories=[repo], permissions={"actions": "read"}
+    )
+    archive = github.workflow_artifact_zip(
+        token, owner, repo, artifact_id, max_bytes=MAX_WORKFLOW_ARTIFACT_BYTES
+    )
+    return {
+        "content_base64": base64.b64encode(archive).decode("ascii"),
+        "size_bytes": len(archive),
+    }
 
 
 def list_issue_comments(

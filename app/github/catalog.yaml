@@ -1214,6 +1214,55 @@ operations:
     type: integer
     description: GitHub Actions workflow job ID
     required: true
+- id: bot.listWorkflowRunArtifacts
+  method: GET
+  description: List artifacts for a GitHub Actions workflow run using a GitHub App
+    installation token
+  parameters:
+  - name: owner
+    type: string
+    description: Repository owner
+    required: true
+  - name: repo
+    type: string
+    description: Repository name
+    required: true
+  - name: run_id
+    type: integer
+    description: GitHub Actions workflow run ID
+    required: true
+  - name: name
+    type: string
+    description: Filter artifacts by exact name
+    required: false
+    default: ''
+  - name: per_page
+    type: integer
+    description: Results per page, from 1 through 100
+    required: false
+    default: 0
+  - name: page
+    type: integer
+    description: Page number, starting at 1
+    required: false
+    default: 0
+- id: bot.downloadWorkflowRunArtifact
+  method: GET
+  description: Download a GitHub Actions artifact zip as base64 using a GitHub App
+    installation token
+  parameters:
+  - name: owner
+    type: string
+    description: Repository owner
+    required: true
+  - name: repo
+    type: string
+    description: Repository name
+    required: true
+  - name: artifact_id
+    type: integer
+    description: GitHub Actions artifact ID
+    required: true
 - id: bot.listIssueComments
   method: GET
   description: List issue or pull request comments using a GitHub App installation

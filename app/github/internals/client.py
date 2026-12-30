@@ -103,6 +103,10 @@ class GitHubAPIClient(Protocol):
         self, token: str, owner: str, repo: str, job_id: int
     ) -> str: ...
 
+    def workflow_artifact_zip(
+        self, token: str, owner: str, repo: str, artifact_id: int, *, max_bytes: int
+    ) -> bytes: ...
+
 
 @dataclass(frozen=True, slots=True)
 class GitHubAppClient:
@@ -192,6 +196,13 @@ class GitHubAppClient:
         self, token: str, owner: str, repo: str, job_id: int
     ) -> str:
         return workflow_job_logs(token, owner, repo, job_id)
+
+    def workflow_artifact_zip(
+        self, token: str, owner: str, repo: str, artifact_id: int, *, max_bytes: int
+    ) -> bytes:
+        return workflow_artifact_zip(
+            token, owner, repo, artifact_id, max_bytes=max_bytes
+        )
 
 
 DEFAULT_GITHUB_CLIENT = GitHubAppClient()
@@ -474,6 +485,26 @@ def workflow_job_logs(token: str, owner: str, repo: str, job_id: int) -> str:
     if job_id <= 0:
         raise ValueError("job_id is required")
     path = repo_path(owner, repo, "actions", "jobs", str(job_id), "logs")
+    body = _download_following_redirects(
+        token, path, "GitHub workflow job logs", max_bytes=None
+    )
+    return body.decode("utf-8", errors="replace")
+
+
+def workflow_artifact_zip(
+    token: str, owner: str, repo: str, artifact_id: int, *, max_bytes: int
+) -> bytes:
+    if artifact_id <= 0:
+        raise ValueError("artifact_id is required")
+    path = repo_path(owner, repo, "actions", "artifacts", str(artifact_id), "zip")
+    return _download_following_redirects(
+        token, path, "GitHub workflow artifact", max_bytes=max_bytes
+    )
+
+
+def _download_following_redirects(
+    token: str, path: str, label: str, *, max_bytes: int | None
+) -> bytes:
     headers = {
         "Accept": "application/vnd.github+json",
         "X-GitHub-Api-Version": GITHUB_API_VERSION,
@@ -484,17 +515,21 @@ def workflow_job_logs(token: str, owner: str, repo: str, job_id: int) -> str:
     opener = urllib.request.build_opener(_WorkflowJobLogsRedirectHandler)
     try:
         with opener.open(request, timeout=30) as response:
-            body = response.read()
+            if max_bytes is None:
+                return response.read()
+            body = response.read(max_bytes + 1)
     except urllib.error.HTTPError as err:
         body = err.read().decode("utf-8", errors="replace")
         err.close()
         message, details = github_error_message_and_details(body, err.code)
         raise GitHubAPIError(err.code, message, details=details) from err
     except urllib.error.URLError as err:
+        raise GitHubAPIError(502, f"{label} request failed: {err.reason}") from err
+    if len(body) > max_bytes:
         raise GitHubAPIError(
-            502, f"GitHub workflow job logs request failed: {err.reason}"
-        ) from err
-    return body.decode("utf-8", errors="replace")
+            HTTPStatus.REQUEST_ENTITY_TOO_LARGE, f"{label} exceeds {max_bytes} bytes"
+        )
+    return body
 
 
 def repository_default_branch(token: str, owner: str, repo: str) -> str:

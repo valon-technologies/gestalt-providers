@@ -65,6 +65,8 @@ vulture-ignore-names = [
   "bot_list_workflow_runs",
   "bot_dispatch_workflow",
   "bot_get_workflow_job_logs",
+  "bot_list_workflow_run_artifacts",
+  "bot_download_workflow_run_artifact",
   "bot_list_issue_comments",
   "bot_search_pull_requests",
   "bot_get_merge_queue",
