@@ -8,6 +8,73 @@ servers:
 security:
   - bearerAuth: []
 paths:
+  /v1/file_uploads:
+    post:
+      operationId: fileUploads.create
+      summary: Create a file upload
+      description: Start a direct upload. Use single_part for files up to 20 MiB or multi_part with filename and number_of_parts for larger files.
+      tags: [File uploads]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateFileUploadRequest'
+      responses:
+        '200':
+          $ref: '#/components/responses/GenericObject'
+
+  /v1/file_uploads/{file_upload_id}:
+    get:
+      operationId: fileUploads.retrieve
+      summary: Retrieve a file upload
+      description: Retrieve upload status, expiry, and import errors. Attach only uploads whose status is uploaded.
+      tags: [File uploads]
+      parameters:
+        - $ref: '#/components/parameters/FileUploadID'
+      responses:
+        '200':
+          $ref: '#/components/responses/GenericObject'
+
+  /v1/file_uploads/{file_upload_id}/send:
+    post:
+      operationId: fileUploads.send
+      summary: Send file contents or a file part
+      description: Send a binary file using multipart/form-data. Multi-part uploads require a 1-based part_number; each part must be 5-20 MiB except the final part.
+      tags: [File uploads]
+      parameters:
+        - $ref: '#/components/parameters/FileUploadID'
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file:
+                  type: string
+                  format: binary
+                  description: Binary file contents. For JSON invocations, provide an object containing filename, content_type, and standard padded content_base64 instead.
+                part_number:
+                  type: string
+                  description: The 1-based part number, required for multi_part uploads.
+      responses:
+        '200':
+          $ref: '#/components/responses/GenericObject'
+
+  /v1/file_uploads/{file_upload_id}/complete:
+    post:
+      operationId: fileUploads.complete
+      summary: Complete a multi-part file upload
+      description: Finalize a multi_part upload after every part succeeds. Do not call for single_part uploads.
+      tags: [File uploads]
+      parameters:
+        - $ref: '#/components/parameters/FileUploadID'
+      responses:
+        '200':
+          $ref: '#/components/responses/GenericObject'
+
   /v1/search:
     post:
       operationId: search
@@ -370,6 +437,13 @@ components:
       scheme: bearer
 
   parameters:
+    FileUploadID:
+      name: file_upload_id
+      in: path
+      required: true
+      schema:
+        type: string
+      description: ID returned by fileUploads.create.
     PageID:
       name: page_id
       in: path
@@ -452,6 +526,29 @@ components:
             $ref: '#/components/schemas/GenericObject'
 
   schemas:
+    CreateFileUploadRequest:
+      type: object
+      additionalProperties: true
+      properties:
+        mode:
+          type: string
+          enum: [single_part, multi_part, external_url]
+          default: single_part
+        filename:
+          type: string
+          description: Filename including its extension; required for multi_part and external_url uploads.
+        content_type:
+          type: string
+          description: MIME type matching the file, for example video/mp4.
+        number_of_parts:
+          type: integer
+          minimum: 1
+          description: Required for multi_part uploads; must equal the number of successfully sent parts.
+        external_url:
+          type: string
+          format: uri
+          description: Downloadable HTTPS URL, used only with external_url mode.
+
     GenericObject:
       type: object
       additionalProperties: true

@@ -84,6 +84,52 @@ gestalt invoke notion --connection PAT --instance default search -p query=Roadma
 await app.invoke("notion", "search", { query: "Roadmap" }, { connection: "PAT" });
 ```
 
+## Direct video uploads
+
+Requires a Gestalt server with declarative multipart upload support. This is a
+REST capability; the separate official Notion MCP connection is unchanged.
+Use an existing `OAuth`, `ApiKey`, or `PAT` REST connection with permission to
+insert content on the destination page. No Notion token is passed by the helper;
+Gestalt resolves the caller's stored connection and enforces its normal access
+policy.
+
+Run the local-file helper from this repository (requires `uv`):
+
+```bash
+uv run app/notion/upload_video.py ./demo.mp4 \
+  --base-url https://your-gestalt-server.example \
+  --page-id YOUR_NOTION_PAGE_ID \
+  --connection OAuth --instance default
+```
+
+Set `GESTALT_API_KEY` to your own Gestalt API key in your local environment before
+running the command. The helper sends local bytes directly through Gestalt to
+Notion; it does not publish the video or create a public/signed download URL.
+
+- `fileUploads.create` starts the upload and returns its `id`.
+- `fileUploads.send` sends a file or part as `multipart/form-data`. Supply
+  `file_upload_id` as a text field and `file` as the binary file field. Supply
+  `part_number` for multi-part uploads. Select the REST connection with the
+  `_connection` and `_instance` query parameters, as for JSON invocations.
+- `fileUploads.complete` finalizes only multi-part uploads after all parts succeed.
+- `fileUploads.retrieve` returns the current status and expiry.
+- Once status is `uploaded`, `blocks.children.append` attaches a `video` block
+  whose `video.type` is `file_upload` and whose `video.file_upload.id` is the
+  upload ID.
+
+The helper uses one request for videos up to 20 MiB and sequential 10 MiB parts
+for larger videos. Notion permits 5-20 MiB parts except for the final part, which
+may be smaller. Workspace limits still apply (up to 5 GiB for paid workspaces).
+Attach the upload within one hour of creation. A send/complete failure stops the
+helper without attaching an incomplete video; it does not retry mutations.
+
+JSON invocations can also pass a binary file as an object with `filename`,
+`content_type`, and standard padded `content_base64`. The existing JSON request
+size limit still applies, so use multipart HTTP requests for video-sized data.
+
+References: [small files](https://developers.notion.com/guides/data-apis/uploading-small-files),
+[large files](https://developers.notion.com/guides/data-apis/sending-larger-files).
+
 ## Documentation
 - [Provider Development](https://gestaltd.ai/providers)
 - [Manifest Reference](https://gestaltd.ai/reference/plugin-manifests)
