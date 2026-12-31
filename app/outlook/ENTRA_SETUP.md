@@ -12,15 +12,9 @@ not the Microsoft 365 admin center.
 
 - A work or school Microsoft Entra tenant. Personal Outlook.com accounts are not
   supported.
-- For the MCP connection only: the tenant is enabled for Agent 365 / Frontier, Microsoft's preview program
-  for the Work IQ Mail MCP server. A tenant administrator controls enrollment.
-- For the MCP connection only: each connecting user has a Microsoft 365 Copilot license.
 - A role that can create app registrations (for example Application Developer),
   and, for step 4, a role that can grant admin consent (for example Cloud
   Application Administrator or Global Administrator).
-
-Without Agent 365 enrollment and a Copilot license, sign-in may succeed while
-calls to the mail endpoint are rejected. Confirm both before debugging Gestalt.
 
 ## 1. Register the application
 
@@ -36,35 +30,13 @@ calls to the mail endpoint are rejected. Confirm both before debugging Gestalt.
 
 ## 2. Add the API permissions
 
-Add the permissions for each connection you will offer. A tenant can approve
-one set without the other.
-
-### Microsoft Graph connection (`default`)
-
 1. Open **API permissions > Add a permission > Microsoft Graph > Delegated
    permissions**.
-2. Select `User.Read`, `Mail.ReadWrite`, `Mail.Send`, `Calendars.ReadWrite`,
-   `Contacts.ReadWrite`, `Files.ReadWrite.All`, and `Sites.Read.All`.
-   (`offline_access` is added automatically at sign-in.)
+2. Select `User.Read` and `Mail.Read`. (`offline_access` is requested at
+   sign-in.)
 3. Select **Add permissions**.
 
-This connection needs no Agent 365 enrollment or Copilot license. Some tenants
-require admin consent for `Files.ReadWrite.All` and `Sites.Read.All`.
-
-### Agent 365 Mail MCP connection (`MCP`)
-
-1. Open **API permissions > Add a permission**.
-2. Choose **APIs my organization uses** and search for **Agent 365 Tools**.
-3. Choose **Delegated permissions** and select `McpServers.Mail.All`.
-4. Select **Add permissions**.
-
-If Agent 365 Tools does not appear in the list, the tenant is probably not yet
-enrolled in Agent 365 / Frontier. Ask the tenant administrator to confirm.
-
-The MCP connection requests these scopes at sign-in (from `manifest.yaml`):
-
-- `offline_access`
-- `https://agent365.svc.cloud.microsoft/agents/servers/mcp_MailTools/.default`
+Both permissions are read-only and limited to the signed-in user's own account.
 
 ## 3. Create a client secret
 
@@ -78,9 +50,10 @@ secret, updating the deployment, and deleting the old one.
 
 ## 4. Grant consent
 
-A tenant administrator must consent to the app, or allow user consent for it,
-before users in that tenant can connect. Until then, sign-in is blocked with an
-"Need admin approval" screen.
+Microsoft does not mark these delegated permissions as requiring admin consent,
+but a tenant's consent policy can still require it. In that case, sign-in is
+blocked with a "Need admin approval" screen until a tenant administrator
+consents.
 
 - In your own tenant: **API permissions > Grant admin consent for <tenant>**.
 - In a customer tenant: the customer's administrator consents, either through
@@ -120,8 +93,7 @@ apps:
 ## Verifying
 
 1. Start Gestalt with the config above and connect Outlook from the UI or CLI.
-2. Sign in with a work account from a consented tenant that has a Copilot
-   license.
+2. Sign in with a work account from a consented tenant.
 3. List the app's operations and run a read-only one against your mailbox.
 
 ## Troubleshooting
@@ -132,5 +104,4 @@ apps:
 | "Need admin approval" | Tenant admin has not consented to the app. |
 | `AADSTS700016` / app not found in tenant | Registration is single-tenant; switch to multitenant. |
 | `AADSTS7000215` / invalid client secret | Wrong or expired secret; use the secret Value, not the secret ID. |
-| Agent 365 Tools missing from API permissions | Tenant not enrolled in Agent 365 / Frontier. |
-| Sign-in works but mail calls fail | Missing Copilot license, or tenant not enrolled in Agent 365. |
+| Sign-in works but mail calls return 403 | `Mail.Read` was not consented. Reconnect after consent is granted. |
